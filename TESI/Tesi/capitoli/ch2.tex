@@ -1,0 +1,842 @@
+\chapter{Architettura proposta}
+Nel contesto della Malware Detection su dispositivi mobili Android, uno degli aspetti più critici riguarda la scarsa affidabilità 
+e disponibilità delle etichette, che rende difficile l'applicazione di approcci di apprendimento supervisionato tradizionali. 
+Tale problematica è riconducibile a diversi fattori caratteristici di questo dominio, come ad esempio il fenomeno del concept drift
+che nasce dall'evoluzione continua delle famiglie di malware e
+che, oltre a compromettere le prestazioni dei modelli di classificazione basati su dati storici, complica il processo di aggiornamento
+delle etichette stesse che possono diventare obsolete in tempi relativamente brevi. 
+Una diretta conseguenza del concept drift è la progressiva perdita di affidabilità delle etichette negative: 
+i campioni etichettati
+come benigni in un determinato istante temporale non offrono alcuna garanzia di mantenere tale etichetta nel tempo, potendo in realtà 
+incorporare comportamenti malevoli non ancora noti o emergenti. Al contrario, l'etichettatura di un dato come malware tende a essere
+affidabile, in quanto viene assegnata esclusivamente a campioni che presentano comportamenti malevoli noti e consolidati.
+Questa asimmetria nell'affidabilità delle etichette rende l'etichettatura completa dei dataset particolarmente onerosa e 
+complessa, poiché richiede un monitoraggio continuo e competenze specialistiche per evitare l'assegnazione di etichette negative 
+errate a campioni che potrebbero manifestare comportamenti malevoli solo in fasi successive.
+Un'ulteriore sfida è rappresentata dai vincoli imposti dalla privacy degli utenti, che limitano la possibilità di raccogliere e condividere dati sensibili.
+In questo contesto, l'apprendimento federato emerge come una soluzione promettente, poiché consente non solo di preservare la riservatezza dei dati,
+ma permette di utilizzare l'eterogeneità delle esperienze dei singoli utenti per aggiornare periodicamente il modello globale rendendolo 
+più robusto e adattabile ai cambiamenti nel panorama delle minacce.
+Per quanto questo approccio risulti particolarmente adatto a gestire le criticità sopra descritte, rende ancora più
+difficile l'addestramento di modelli di classificazione efficaci, poiché ciascun dispositivo dispone
+di un insieme limitato di etichette affidabili e rende la sparsità delle etichette ancora più pronunciata.
+In questo scenario, l'adozione di tecniche di apprendimento semi-supervisionato si presenta come una 
+strategia efficace per affrontare la scarsità di etichette affidabili e in particolare la modellazione del problema secondo
+il paradigma di Positive and Unlabeled Learning (PU Learning) risulta particolarmente appropriata, poiché
+consente di addestrare un modello robusto a partire solamente da un piccolo insieme di esempi positivi e un ampio insieme di dati non etichettati.
+Tale formulazione riflette fedelmente le condizioni reali del problema di malware detection, poiché il grande sbilanciamento tra 
+le classi e l'incertezza associata alle istanze non etichettate
+tendono a rendere le distribuzioni delle etichette più sovrapposte, fenomeno che porta poi ad un importante spostamento 
+del confine decisionale di un classificatore, compromettendone le prestazioni.
+A partire dalle criticità introdotte, l'obiettivo di questo lavoro di tesi è quello di progettare un modello di classificazione 
+in grado di produrre stime probabilistiche affidabili, nonostante la presenza di pochi dati etichettati e di un 
+forte squilibrio tra le classi. In particolare, l'incertezza associata alle istanze non etichettate tende a danneggiare 
+la qualità delle probabilità di output del classificatore, rendendo necessario un meccanismo esplicito di ricalibrazione del 
+modello e del suo confine decisionale.
+Per raggiungere questo obiettivo, è stata sviluppata una componente generativa capace di
+apprendere una rappresentazione coerente alla distribuzione dei dati e che sia in grado di generare campioni sintetici il 
+più possibile realistici, che possano essere sfruttati come supporto al processo di calibrazione del modello.
+Una visione d'insieme dell'architettura proposta è mostrata nella Figura~\ref{fig:altoliv}.
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=1\textwidth]{images/Altolivfed.png}
+    \caption{Architettura proposta per la Malware Detection in un contesto di Positive and Unlabeled Learning (PU Learning). Il
+    classificatore è addestrato per saper distinguere i campioni malware e goodware, supportato da una componente generativa che
+    permette di ricalibrare le probabilità di output del modello. L'addestramento avviene in un contesto di apprendimento federato.}
+    \label{fig:altoliv}
+\end{figure}
+
+\label{chap:architettura}
+\section{Modellazione del problema}
+Nei problemi di classificazione binaria reali, i dataset disponibili vengono spesso trattati come completamente
+supervisionati, assumendo che tutte le etichette fornite siano affidabili e che le istanze non appartenenti alla classe di 
+interesse possano essere considerate correttamente etichettate come negative. 
+Questo approccio ha portato a ottimi risultati in termini di accuratezza nella classificazione, ma non 
+riflette in modo appropriato la complessità dello scenario della Malware Detection, che è affetto da diversi problemi legati 
+all'affidabilità delle etichette.
+Il fenomeno del concept drift, per esempio, porta a un'evoluzione continua delle famiglie di malware,
+modificando nel tempo la distribuzione delle feature.
+Nella pratica, infatti, le applicazioni identificate come benigne non garantiscono necessariamente l'assenza di comportamenti 
+malevoli e assumere che tutte le istanze negative siano correttamente 
+etichettate introduce un forte bias nel modello e può comprometterne la capacità di generalizzazione.
+Questo scenario nel complesso rende necessario utilizzare un tipo di apprendimento più sofisticato, come l'apprendimento semi-supervisionato,
+che consenta di gestire efficacemente l'incertezza nelle etichette. In particolare, il paradigma Positive and Unlabeled Learning (PU Learning)
+si adatta perfettamente a questo contesto. Esso prevede la presenza di un insieme di dati positivi etichettati affidabili (malware) 
+e di un insieme di dati non etichettati (che includono sia campioni benigni che maligni). A differenza del classico 
+apprendimento supervisionato, in questo caso non si assume che le istanze non etichettate 
+appartengano esclusivamente alla classe negativa, ma modella esplicitamente l'incertezza associata a tali dati.
+Questo paradigma offre un vantaggio aggiuntivo, poiché riduce la dipendenza da etichette negative
+statiche e potenzialmente errate, aumentando la robustezza del modello rispetto a cambiamenti nella distribuzione dei dati.
+In termini di distribuzione nello spazio delle feature l'appliazione del PU Learning implica che le distribuzioni delle classi positive e negative non siano 
+perfettamente separabili, ma presentino ampie regioni di sovrapposizione~\cite{8900698}: in un dataset completamente etichettato, infatti, le due classi risultano chiaramente distinguibili, mentre nei casi
+semi-supervisionati la presenza di istanze non etichettate rende il confine decisionale più incerto. Questo fenomeno 
+è mostrato nella Figura~\ref{fig:img_PU_decision_boundary}.
+
+
+\begin{figure}[t!]
+    \centering
+
+    \begin{subfigure}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/Fully_sup_decision_boundary.png}
+        \caption{Caso completamente supervisionato}
+        \label{fig:pu_supervised_boundary}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/PU_Decision_boundary.png}
+        \caption{Caso Positive \& Unlabeled}
+        \label{fig:pu_pu_boundary}
+    \end{subfigure}
+
+    \caption{Confronto del confine decisionale nello spazio delle feature.
+    L'etichettatura nel caso supervisionato (a) rende le classi ben distinguibii, mentre nello scenario del
+    Positive \& Unlabeled (b) la presenza di istanze positive non etichettate introduce
+    regioni di sovrapposizione e uno spostamento del confine decisionale.}
+    \label{fig:img_PU_decision_boundary}
+\end{figure}
+Nel caso del PU Learning sono disponibili etichette certe solo per una delle due classi, e il modello deve inferire la struttura 
+dell'altra classe a partire dalla distribuzione complessiva dei dati.
+Dal punto di vista probabilistico, il paradigma Positive and Unlabeled Learning può essere
+formalizzato introducendo una variabile latente di classe $Y \in \{0,1\}$, dove $Y=1$
+indica un campione positivo (malware) e $Y=0$ un campione negativo (benigno), e una
+variabile osservabile $S \in \{0,1\}$ che indica la disponibilità dell'etichetta.
+In particolare, $S=1$ denota un campione positivo etichettato, mentre $S=0$ identifica
+un campione non etichettato.
+Nel contesto del PU Learning si assume che solo i campioni positivi possano essere
+etichettati, ovvero:
+\begin{equation}
+    P(S = 1 \mid Y = 0) = 0,
+\end{equation}
+mentre una frazione dei campioni positivi risulta osservabile come etichettata:
+\begin{equation}
+    P(S = 1 \mid Y = 1) > 0.
+\end{equation}
+Di conseguenza, l'insieme dei dati non etichettati $\mathcal{U}_i$ non coincide con la
+classe negativa, ma rappresenta una miscela di campioni benigni e maligni.
+In termini di distribuzione nello spazio delle feature, la distribuzione dei dati
+non etichettati può essere espressa come:
+\begin{equation}
+    p(x \mid S = 0) = \pi_i \, p(x \mid Y = 1) + (1 - \pi_i) \, p(x \mid Y = 0),    
+\end{equation}
+dove $\pi_i = P(Y = 1)$ rappresenta la probabilità a priori della classe positiva
+nel dataset locale del client $i$~\Cite{Bekker2020}.
+Questa formulazione evidenzia come, nel PU Learning, le informazioni disponibili
+non consentano di osservare direttamente la distribuzione della classe negativa,
+rendendo intrinsecamente incerta la stima delle probabilità posteriori $P(Y \mid X)$.
+In particolare, i classificatori addestrati in questo contesto tendono a produrre
+stime probabilistiche distorte, poiché apprendono a partire da una distribuzione
+mista e da un numero limitato di esempi positivi etichettati.
+L'obiettivo principale di questo lavoro di tesi è sviluppare un'architettura di apprendimento federato
+in grado di affrontare efficacemente il problema della Malware Detection nel contesto del
+Positive and Unlabeled Learning (PU Learning). Tale architettura è pensata per operare direttamente sui dispositivi degli utenti, consentendo
+il controllo continuo delle applicazioni installate o appena scaricate e permettendo un
+rilevamento pressoché in tempo reale di comportamenti potenzialmente dannosi.
+Nel contesto considerato, l'addestramento del modello avviene secondo il paradigma
+dell'apprendimento federato, in cui un insieme di $K$ client, corrispondenti ai dispositivi
+degli utenti, collabora all'addestramento di un modello globale coordinato da un server centrale.
+In questo scenario, i dati non vengono mai condivisi esplicitamente tra i client né trasferiti
+verso il server, ma rimangono confinati localmente su ciascun dispositivo per preservare la
+privacy degli utenti.
+Il server centrale ha il compito di inizializzare il modello globale e di aggregare
+periodicamente gli aggiornamenti dei parametri provenienti dai singoli client, secondo
+un meccanismo di aggregazione federata. Ogni client $i \in \{1, \dots, K\}$ mantiene
+localmente un'istanza completa del modello, composta dalle stesse componenti architetturali,
+ovvero un autoencoder variazionale, un classificatore e un discriminatore, e svolge cicli
+di addestramento locale utilizzando esclusivamente i propri dati.
+
+Nel contesto considerato, ciascun client $i$ dispone di un dataset locale
+$\mathcal{D}_i$, che riflette il paradigma del Positive and Unlabeled Learning.
+In particolare, il dataset locale può essere espresso come:
+\begin{equation}
+    \mathcal{D}_i = \mathcal{P}_i \cup \mathcal{U}_i,
+\end{equation}
+dove $\mathcal{P}_i = \{(x_i, y_i = 1)\}$ rappresenta l'insieme dei campioni positivi
+eticchettati, corrispondenti alle applicazioni identificate con certezza come malware,
+mentre $\mathcal{U}_i = \{(x_i,y_i = 0)\}$ indica l'insieme dei campioni non etichettati, che include
+sia applicazioni benigne che potenzialmente malevole.
+Di conseguenza, il modello deve apprendere
+una funzione di classificazione in grado di stimare la probabilità che un campione
+non etichettato appartenga alla classe positiva, sfruttando esclusivamente la distribuzione
+congiunta dei dati osservati.
+La formulazione esposta fino a questo punto risulta particolarmente sfidante nel contesto federato, poiché la
+quantità di campioni positivi disponibili localmente su ciascun client è spesso molto
+limitata e fortemente sbilanciata rispetto all'insieme dei dati non etichettati.
+Tale sparsità delle etichette, combinata con l'eterogeneità delle distribuzioni locali,
+rende necessario l'impiego di modelli in grado di apprendere rappresentazioni robuste
+e di produrre stime probabilistiche affidabili, nonostante l'elevato livello di incertezza.
+Per affrontare queste sfide, l'architettura proposta integra diverse componenti progettuali,
+ognuna delle quali svolge un ruolo specifico nel processo di apprendimento federato. 
+Il sistema include un classificatore, chiamato $C$, costituito da una rete neurale feed-forward, addestrato per distinguere tra campioni malware e goodware e
+una componente generativa, che opera come supporto al processo di ricalibrazione delle probabilità di output del classificatore tramite 
+la generazione di campioni sintetici verosimili.
+
+Scendendo più nel dettaglio, ogni client $i \in \{1,\dots,K\}$ mantiene localmente un'istanza completa del modello.
+Sia~$\theta_i = (\theta_i^{C}, \theta_i^{GEN})$ l'insieme dei parametri delle componenti del
+modello locale del client $i$, corrispondenti rispettivamente al classificatore $C$ e alla componente generativa $GEN$.
+La componente generativa include uno SDVAE, un discriminatore e un ulteriore classificatore che supporta il processo di addestramento dello SDVAE.
+Il modello globale è ottenuto come risultato
+dell'aggregazione dei pesi dei modelli locali.
+In particolare, dopo ogni round di addestramento federato, il server centrale
+costruisce un modello globale $f_{\theta^{(t)}}$, i cui parametri
+$\theta^{(t)} = (\theta^{C^{(t)}}, \theta^{GEN^{(t)}})$
+sono ottenuti mediando i parametri delle corrispondenti componenti locali
+dei client partecipanti.
+La struttura del modello globale coincide quindi con quella dei modelli locali,
+differendo unicamente per i valori dei pesi, che incorporano le informazioni
+apprese in modo distribuito dai diversi nodi.
+L'apprendimento avviene attraverso una sequenza di round federati
+e all'inizio di ciascun round $t$, il server centrale distribuisce ai client
+una copia dei parametri globali $\theta^{(t)}$.
+Ogni client $k$ utilizza tali parametri come inizializzazione per addestrare localmente
+il modello sui propri dati, ottenendo un insieme di parametri aggiornati
+$\theta_k^{(t+1)}$.
+L'addestramento locale avviene in modo indipendente
+su ciascun client e non richiede alcuna comunicazione tra i nodi.
+Il processo di ottimizzazione locale include più fasi e strategie di apprendimento,
+ma dal punto di vista federato esso è trattato come una funzione di aggiornamento
+dei parametri del modello.
+Al termine di ogni round federato, il server raccoglie i parametri aggiornati
+provenienti dai client e aggiorna il modello globale mediante una procedura
+di \emph{Federated Averaging}.
+Questa operazione viene applicata separatamente alle diverse componenti del modello,
+consentendo di aggiornare in modo modulare il classificatore e la componente generativa, 
+in accordo con le specifiche fasi di addestramento previste
+dall'architettura proposta.
+Nel contesto del Positive and Unlabeled Learning, l'aggregazione federata dei modelli
+locali riveste un ruolo fondamentale.
+Poiché ciascun client osserva una diversa porzione della distribuzione dei dati
+e dispone di un insieme parziale di etichette positive, il modello globale
+risulta dall'integrazione di conoscenze eterogenee e complementari.
+La procedura di Federated Averaging consente di attenuare il bias introdotto
+dall'assenza di etichette negative affidabili a livello locale, favorendo
+l'apprendimento di rappresentazioni più robuste e generalizzabili.
+Inoltre, la natura distribuita dell'addestramento contribuisce a mitigare
+gli effetti del concept drift, permettendo al modello globale di adattarsi
+progressivamente all'evoluzione delle famiglie di malware osservate sui diversi dispositivi.
+In sintesi, il modello proposto sfrutta l'apprendimento federato come meccanismo
+di integrazione delle conoscenze locali apprese in un contesto PU, mantenendo
+inalterata la privacy dei dati e consentendo un aggiornamento continuo del modello.
+Le sezioni successive descrivono nel dettaglio le singole componenti del modello
+e le strategie adottate per l'addestramento locale e la valutazione delle prestazioni.
+\section{Fase di pre-addestramento}
+La prima fase dell'addestramento locale di ciascun client prevede un processo di pre-addestramento del semi-supervised disentangled variational autoencoder (SDVAE)
+e dei classificatori $C_{aux}$ e $C$. 
+Questo passaggio iniziale è fondamentale per fare in modo che il classificatore finale $C$, addestrato sui dati originali,
+possa beneficiare di una rappresentazione latente significativa appresa dalla componente generativa del modello.
+~$C$ è una rete neurale completamente connessa,
+che riceve in ingresso i dati provenienti dal client
+e produce una distribuzione di probabilità sulle classi.
+L'architettura è composta da più strati fully-connected e
+l'addestramento viene effettuato minimizzando una variante della \emph{focal loss}~\cite{charoenphakdee2021focal},
+definita come:
+\begin{equation}
+    \mathcal{L}_{cls} = - \sum_{i} (1 - p_i)^\gamma \log(p_i)
+    \label{focal_c2}
+\end{equation}
+dove $p_i$ rappresenta la probabilità assegnata alla classe corretta e
+$\gamma$ controlla il grado di focalizzazione sugli esempi difficili.
+A differenza della Binary Cross-Entropy (BCE), che è una \emph{loss propria} e quindi incentivata a produrre predizioni perfettamente 
+calibrate sul training set, la focal loss introduce un meccanismo di pesatura che enfatizza gli esempi difficili e riduce il 
+contributo di quelli facilmente classificabili. Recenti risultati teorici mostrano che la focal loss può essere interpretata come 
+la composizione di una trasformazione deterministica delle probabilità predette, detta \emph{focal calibration map}, e di una loss
+propria applicata alle probabilità trasformate~\cite{komisarenko2024improving}. 
+Questa decomposizione implica che l’addestramento con focal loss spinge il modello a produrre predizioni sistematicamente meno 
+confidenti sul training set rispetto alla BCE. Tale effetto agisce come una compensazione implicita del \emph{generalization gap}, 
+riducendo la tendenza all’overconfidence sul test set e migliorando la calibrazione delle probabilità predette, pur mantenendo 
+buone proprietà discriminative.
+
+Dopo aver addestrato il classificatore $C$ per un numero soddisfacente di round federati, 
+lo SDVAE viene addestrato utilizzando sia i campioni positivi etichettati che i campioni non etichettati presenti nel dataset locale del client,
+con l'obiettivo di apprendere una rappresentazione
+latente strutturata e disentangled dei dati di input, separando le informazioni
+rilevanti per la classificazione da quelle non interpretabili.
+
+Sia~$x \in \mathbb{R}^{d_x}$ il vettore di input associato a un'applicazione Android,
+dove $d_x$ rappresenta la dimensionalità dello spazio delle feature statiche
+(e.g., permessi, API invocate, componenti dichiarate nel manifesto).
+Nel caso in esame,~$x$ è un vettore binario, in cui ciascuna dimensione indica la presenza o l'assenza di una specifica caratteristica.
+Lo spazio latente del modello è suddiviso in due sotto-spazi distinti.
+La variabile latente $u \in \mathbb{R}^{d_u}$ rappresenta una codifica continua
+di fattori di variazione non interpretabili e non direttamente correlati
+alla classe, mentre la variabile latente $v \in \mathbb{R}^{d_v}$ è progettata
+per catturare informazioni discriminative e semanticamente rilevanti
+per il compito di classificazione.
+Le dimensionalità $d_u$ e $d_v$ sono iperparametri del modello e
+determinano la capacità espressiva dei rispettivi sotto-spazi latenti.
+L'encoder del modello implementa un'approssimazione variazionale
+della distribuzione a posteriori delle variabili latenti, parametrizzata
+da una rete neurale con parametri $\phi$.
+Dato un input $x$, l'encoder produce i parametri delle distribuzioni
+gaussiane associate alle variabili latenti $u$ e $v$.
+In particolare, le quantità $\mu_u(x)$ e $\mu_v(x)$ rappresentano
+i vettori delle medie delle distribuzioni latenti $q_\phi(u \mid x)$
+e $q_\phi(v \mid x)$, mentre $\log\sigma_u^2(x)$ e $\log\sigma_v^2(x)$
+corrispondono ai logaritmi delle varianze delle rispettive
+distribuzioni gaussiane.
+Di conseguenza, l'encoder definisce due distribuzioni gaussiane
+multivariate a covarianza diagonale, tali che:
+\begin{equation}
+    q_\phi(u \mid x) = \mathcal{N}(\mu_u(x), \mathrm{diag}(\sigma_u^2(x))),
+    \label{prima_eq_sdvae}
+\end{equation}
+\begin{equation}
+    q_\phi(v \mid x) = \mathcal{N}(\mu_v(x), \mathrm{diag}(\sigma_v^2(x))).
+\end{equation}
+Questa formulazione probabilistica consente al modello di catturare
+l'incertezza associata alla rappresentazione latente di ciascun input,
+risultando particolarmente adatta a scenari semi-supervisionati
+come il Positive and Unlabeled Learning, in cui le etichette disponibili
+sono incomplete o potenzialmente inaffidabili.
+Il campionamento delle variabili latenti viene effettuato tramite il
+reparameterization trick e le variabili $u$ e $v$ vengono ottenute come:
+\begin{equation}
+    u = \mu_u + \sigma_u \odot \varepsilon_u,
+\end{equation}
+\begin{equation}
+    v = \mu_v + \sigma_v \odot \varepsilon_v,
+\end{equation}
+dove $\varepsilon_u, \varepsilon_v \sim \mathcal{N}(0, I)$.
+Questo espediente consente di separare la componente stocastica dal flusso
+dei gradienti, permettendo l'addestramento differenziabile del modello.
+Le variabili latenti campionate vengono concatenate per formare il vettore
+$z = [u, v]$, che costituisce l'input del decoder.
+Il decoder è implementato come una rete neurale profonda che ricostruisce l'input originale, fornendo una stima
+$\hat{x} \sim p_\theta(x \mid z)$.
+L'output del decoder è inizialmente vincolato nell'intervallo $[0,1]$ mediante una funzione di attivazione sigmoidale,
+coerentemente con la rappresentazione binaria delle feature statiche.
+Al fine di ottenere ricostruzioni binarie, pur mantenendo la possibilità di addestramento tramite backpropagation,
+viene adottato uno \emph{straight-through estimator}:
+nel forward pass l'output viene sogliato per produrre valori binari,
+mentre nel backward pass il gradiente viene propagato attraverso l'uscita sigmoidale continua.
+Questo approccio consente di modellare variabili discrete preservando la stabilità dell'ottimizzazione.
+
+Durante la fase di pre-addestramento, lo SDVAE viene ottimizzato minimizzando
+una funzione obiettivo composta da più termini.
+Il termine principale è la perdita di ricostruzione, definita come:
+\begin{equation}
+    \mathcal{L}_{rec} = \| x - \hat{x} \|_2^2,
+\end{equation}
+che incoraggia il modello a preservare l'informazione rilevante nello spazio latente.
+A questo si aggiunge il termine di Kullback-Leibler Divergence (KL Divergence),
+applicato alle distribuzioni latenti delle variabili non-disentangled $u$,
+con l’obiettivo di regolarizzarle e di avvicinarle a una distribuzione
+gaussiana standard:
+\begin{equation}
+    \mathcal{L}_{KL}^{u} = -\frac{1}{2} \sum_{i=1}^{d_u}
+    \left( 1 + \log\sigma_{u,i}^2 - \mu_{u,i}^2 - \sigma_{u,i}^2 \right),
+\end{equation}
+dove $\mu_u$ e $\sigma_u^2$ rappresentano rispettivamente il vettore delle medie
+e delle varianze della distribuzione variazionale $q_\phi(u \mid x)$.
+Questo termine agisce come vincolo di regolarizzazione,
+limitando la capacità informativa della variabile latente $u$ e
+spingendola a catturare fattori di variazione residuali e non discriminativi.
+
+Nel contesto del pre-addestramento, il contributo del termine
+$\mathcal{L}_{KL}^{v}$ viene invece intenzionalmente azzerato,
+consentendo alla variabile disentangled $v$ di preservare
+informazioni discriminative utili alla classificazione.
+Questa impostazione è coerente con l’obiettivo del modello SDVAE,
+che mira a separare l’informazione semantica rilevante, direttamente correlata
+all’etichetta di classe, da quella residua e non interpretabile.
+Viene inoltre introdotto un termine di classificazione, $\mathcal{L}_{AEcls}$,
+applicato direttamente alla variabile latente $v$.
+La perdita di classificazione adottata è la stessa variante della focal loss applicata al classificatore $C$,
+come nella Equazione~\ref{focal_c2}.
+In questo caso, il termine $p_i$ non rappresenta la probabilità
+predetta dal classificatore $C$, ma è calcolato a partire dalla codifica latente $v$.
+In particolare, $v \in \mathbb{R}^{d_v}$ viene interpretata come un vettore di logit,
+da cui si ottiene una distribuzione di probabilità sulle classi
+tramite l’operatore softmax.
+L’introduzione di $\mathcal{L}_{AEcls}$, applicata esclusivamente alla variabile $v$,
+fornisce un segnale supervisionato diretto che incentiva l’encoder
+a organizzare lo spazio latente $v$ in modo da massimizzare la separabilità tra le classi.
+Poiché la variabile $u$ non è coinvolta nel termine di classificazione ed è
+soggetta a regolarizzazione tramite $\mathcal{L}_{KL}^{u}$,
+il modello è implicitamente spinto a concentrare l’informazione di classe
+all’interno di $v$, realizzando una rappresentazione latente semanticamente interpretabile
+e coerente con il compito di classificazione.
+La funzione di perdita complessiva dello SDVAE durante la fase di pre-addestramento
+è quindi definita come:
+\begin{equation}
+    \mathcal{L}_{SDVAE} =
+    \mathcal{L}_{rec}
+    + \beta \mathcal{L}_{KL}^{u}
+    + \lambda \mathcal{L}_{AEcls}
+    \label{ultima_eq_sdvae}
+\end{equation}
+dove $\beta$ e $\lambda$ rappresentano iperparametri che regolano rispettivamente
+l’importanza della regolarizzazione variazionale e del termine di classificazione.
+Una volta completata la fase di pre-addestramento dello SDVAE e fissati i parametri
+dell’autoencoder, si procede con l’addestramento del classificatore esterno
+in un contesto di apprendimento federato.
+Durante tutta questa fase, l’autoencoder viene mantenuto congelato e utilizzato
+unicamente come estrattore di feature latenti,
+mentre l’ottimizzazione riguarda esclusivamente i parametri del classificatore.
+Il classificatore~$C_{aux}$ è una rete neurale completamente connessa,
+che riceve in ingresso una rappresentazione latente a dimensione ridotta
+e produce una distribuzione di probabilità sulle classi.
+In particolare, l’input del classificatore corrisponde ai vettori
+$\mu_u \in \mathbb{R}^{d_u}$ estratti dall’encoder dello SDVAE,
+mentre l’output è una distribuzione di probabilità binaria ottenuta tramite softmax.
+La scelta di utilizzare $\mu_u$ come input consente di valutare
+quanto l’informazione residua, non esplicitamente disentangled,
+possa ancora contribuire al compito di classificazione.
+L'architettura del classificatore~$C_{aux}$ è composta da più strati fully-connected e
+l'addestramento viene effettuato minimizzando la Binary Cross-Entropy Loss.
+Sia $y \in \{0,1\}$ l’etichetta reale associata a un campione e sia
+$\hat{p} = f_{\psi}(\mu_u)$ la probabilità predetta dal classificatore esterno,
+dove $\mu_u$ rappresenta la variabile latente in ingresso e $\psi$ indica
+i parametri del classificatore.
+La funzione di perdita Binary Cross-Entropy è definita come:
+\begin{equation}
+    \mathcal{L}_{\mathrm{BCE}}(y, \hat{p}) =
+    - \left[ y \log(\hat{p}) + (1 - y) \log(1 - \hat{p}) \right].
+\end{equation}
+Al fine di rafforzare ulteriormente il processo di disentanglement e di incentivare
+la concentrazione dell’informazione di classe esclusivamente nella variabile latente $v$,
+viene introdotto un meccanismo di addestramento avversariale tra il classificatore $C_{aux}$
+e lo SDVAE.
+In questo schema, $C_{aux}$ agisce come un avversario dell’encoder,
+cercando di predire correttamente l’etichetta di classe a partire dalla variabile latente
+$\mu_u$, mentre lo SDVAE viene ottimizzato per rendere tale predizione il più difficile possibile.
+
+Formalmente, il classificatore $C_{aux}$ viene addestrato minimizzando la perdita di
+Binary Cross-Entropy $\mathcal{L}_{\mathrm{BCE}}$, mentre lo SDVAE viene ottimizzato
+per massimizzare la stessa perdita rispetto ai parametri dell’encoder.
+Questo gioco a somma zero può essere espresso come:
+\begin{equation}
+    \min_{\psi} \; \mathcal{L}_{\mathrm{BCE}}(y, f_{\psi}(\mu_u)),
+    \qquad
+    \min_{\phi} \; \bigl( - \mathcal{L}_{\mathrm{BCE}}(y, f_{\psi}(\mu_u)) \bigr),
+\end{equation}
+dove $\psi$ denota i parametri del classificatore $C_{aux}$ e $\phi$ quelli dell’encoder
+dello SDVAE.
+Dal punto di vista dell’autoencoder, questo termine avversariale penalizza la presenza
+di informazione discriminativa all’interno della variabile latente $u$,
+spingendo l’encoder a rimuovere ogni correlazione residua tra $\mu_u$ e l’etichetta di classe.
+Di conseguenza, l’informazione semantica rilevante per la classificazione viene forzatamente
+convogliata nello spazio latente disentangled $v$, che è l’unico a ricevere un segnale
+supervisionato diretto attraverso il termine $\mathcal{L}_{AEcls}$.
+Integrando il contributo avversariale, la funzione obiettivo complessiva dello SDVAE
+può essere estesa come:
+\begin{equation}
+    \mathcal{L}_{SDVAE}^{adv} =
+    \mathcal{L}_{rec}
+    + \beta \mathcal{L}_{KL}^{u}
+    + \lambda \mathcal{L}_{AEcls}
+    - \lambda_{adv} \mathcal{L}_{\mathrm{BCE}}(y, f_{\psi}(\mu_u)),
+\end{equation}
+dove $\lambda_{adv}$ controlla l’intensità del vincolo avversariale.
+Questo schema di ottimizzazione incoraggia una separazione netta tra
+informazione discriminativa e non discriminativa nello spazio latente,
+migliorando la robustezza e l’interpretabilità della rappresentazione appresa.
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/PreAdd.png}
+    \caption{Fase di pre-addestramento del modello locale di ciascun client. La figura mostra come i singoli componenti vengono addestrati. 
+    Dopo avere estratto le feature dalle applicazioni sul dispositivo vengono addestrati il classificatore finale $C$ e lo SDVAE in modo sequenziale,
+    utilizzando i campioni positivi etichettati e i campioni non etichettati presenti nel dataset locale del client.
+    Infine, viene addestrato il classificatore $C_{aux}$ in un contesto avversariale con lo SDVAE.}
+    \label{fig:preadd}
+\end{figure}
+La fase di pre-addestramento è mostrata graficamente nella Figura ~\ref{fig:preadd}, dove si può notare come ogni componente del modello venga addestrata in modo sequenziale.
+Lo scopo delle fasi successive è, quindi, proprio quello di migliorare la componente generativa del sistema, ormai 
+addestrata a produrre rappresentazioni latenti significative, con lo scopo di generare campioni sintetici utili a ricalibrare le predizioni del classificatore finale $C$.
+
+
+
+
+\section{Fase di addestramento GAN-Like e generazione dei campioni}
+
+Dopo aver completato l'addestramento avversariale tra lo SDVAE e il classificatore $C_{aux}$,
+si procede con l’addestramento del discriminatore, che svolge un ruolo cruciale in quanto la sua implementazione 
+risulta fondamentale per migliorare la capacità generativa dello SDVAE, spingendolo a produrre campioni sintetici sempre più simili a quelli reali.
+Il ruolo del discriminatore è quello di distinguere tra campioni reali,
+provenienti dal dataset originale, e campioni sintetici generati
+dallo SDVAE a partire dallo spazio latente.
+Il discriminatore è implementato come una rete neurale feed-forward
+composta da più strati fully-connected, e l' output è uno scalare reale che rappresenta
+il logit associato alla probabilità che un campione appartenga
+alla classe dei dati sintetici.
+Durante l’addestramento avversariale, i campioni sintetici vengono generati
+attraverso una procedura di \emph{mixup}~\cite{zhang2020does} operata direttamente nello spazio latente dello SDVAE.
+In particolare, dato un batch di campioni reali $x$,
+il modello produce le corrispondenti rappresentazioni latenti
+$(z_u, z_v)$ mediante l’encoder variazionale.
+A partire dalla codifica di due campioni distinti selezionati casualmente,
+$(z_u^i, z_v^i)$ e $(z_u^j, z_v^j)$,
+viene innanzitutto campionato un coefficiente di interpolazione $\lambda\in [0,1]$
+da una distribuzione Beta simmetrica, 
+\begin{equation}
+    \lambda \sim \mathrm{Beta}(\alpha, \alpha),
+\end{equation}
+dove $\alpha > 0$ è un iperparametro che controlla la forma della distribuzione.
+Il valore di $\lambda$ viene poi simmetrizzato come:
+\begin{equation}
+    \lambda = \max(\lambda, 1 - \lambda).
+\end{equation}
+La rappresentazione latente mista è quindi ottenuta combinando
+separatamente le due componenti:
+\begin{equation}
+    z_u^{\text{mix}} = m \odot z_u^i + (1 - m) \odot z_u^j,
+    \label{prima_eq_mixup}
+\end{equation}
+\begin{equation}
+    z_v^{\text{mix}} = \lambda z_v^i + (1 - \lambda) z_v^j.
+    \label{seconda_eq_mixup}
+\end{equation}
+Questa scelta consente di preservare la continuità semantica nello spazio latente
+associato alla variabile $v$, responsabile dell’informazione di classe,
+introducendo al contempo una perturbazione controllata nella componente $u$,
+che cattura la variabilità residua non interpretabile.
+Il vettore latente risultante,
+\begin{equation}
+    z^{\text{mix}} = [z_u^{\text{mix}}, z_v^{\text{mix}}]
+    \label{terza_eq_mixup}
+\end{equation}
+viene infine decodificato tramite il decoder dello SDVAE,
+generando un campione sintetico $\tilde{x}$
+che viene utilizzato sia per l’addestramento del discriminatore
+sia come input nella fase di ottimizzazione avversariale del generatore.
+Il dataset di addestramento del discriminatore è quindi costruito
+combinando campioni reali e campioni sintetici,
+a cui vengono associate etichette binarie:
+\begin{equation}
+    y =
+    \begin{cases}
+    0, & \text{per i campioni reali}, \\
+    1, & \text{per i campioni sintetici}.
+    \end{cases}
+    \end{equation}
+Il discriminatore viene addestrato minimizzando la Binary Cross-Entropy
+con logit, definita come:
+\begin{equation}
+    \mathcal{L}_{\mathrm{disc}} =
+    - \mathbb{E}_{(x,y)} \left[
+    y \log \sigma(D(x)) + (1-y)\log(1 - \sigma(D(x)))
+    \right]
+\end{equation}
+dove $D(\cdot)$ indica il discriminatore e $\sigma(\cdot)$ la funzione sigmoide.
+L’addestramento viene effettuato utilizzando una strategia di early stopping,
+basata sull’andamento della loss di validazione.
+In questo modo, il discriminatore viene mantenuto sufficientemente potente
+da distinguere campioni reali e sintetici,
+senza tuttavia sovradattarsi a specifiche realizzazioni dei dati generati.
+L'obiettivo di questa fase è migliorare la capacità generativa dello SDVAE,
+spingendolo a produrre campioni sintetici che siano sempre più simili a quelle reali, 
+facendo leva sul feedback fornito dal discriminatore.
+A differenza di una GAN classica, il generatore non opera direttamente nello spazio dei dati,
+ma sfrutta la struttura latente variazionale, già organizzata dal punto di vista semantico. All'interno dello SDVAE,
+solo un sottoinsieme dei parametri viene aggiornato, mentre le restanti componenti rimangono congelate.
+In particolare, vengono ottimizzati esclusivamente:
+\begin{itemize}
+    \item il decoder dello SDVAE;
+    \item i parametri $\mu_u$ e $\sigma_u^2$ dell' encoder associati alla variabile latente non-disentangled $u$.
+\end{itemize}
+Tutte le altre componenti, incluse:
+\begin{itemize}
+    \item il resto dei parametri dell' encoder dello SDVAE;
+    \item i parametri latenti associati alla variabile $v$;
+    \item il classificatore esterno;
+\end{itemize}
+rimangono congelate.
+Questa scelta progettuale consente di preservare la struttura semantica dello spazio latente appresa nelle fasi precedenti,
+limitando l'azione avversariale al miglioramento della qualità generativa senza aggiornare le componenti che catturano l'informazione di classe dei campioni.
+La generazione dei campioni sintetici avviene mediante una procedura di
+\emph{mixup} nello spazio latente.
+Dato un batch di campioni reali $x$,
+lo SDVAE produce le rispettive rappresentazioni latenti nello stesso modo in cui vengono generate durante la fase di pre-addestramento dall'Equazione ~\ref{prima_eq_mixup} all'Equazione \ref{terza_eq_mixup}.
+L’addestramento dello SDVAE durante la fase GAN-like si basa su una funzione di perdita composta da tre termini principali.
+\paragraph{Perdita di ricostruzione}
+Il primo termine della funzione obiettivo misura la capacità dello SDVAE
+di ricostruire correttamente i campioni sintetici generati nella fase di mixup.
+Dato un campione sintetico $\tilde{x}$,
+questo viene nuovamente codificato e decodificato dal modello,
+imponendo una consistenza nello spazio dei dati:
+\begin{equation}
+    \mathcal{L}_{rec} =
+    \left\lVert
+    \tilde{x} - \mathrm{Dec}(z)
+    \right\rVert_2^2,
+    \qquad
+    z = \mathrm{Enc}(\tilde{x})
+\end{equation}
+\paragraph{Perdita avversariale}
+Il secondo termine introduce la componente avversariale del modello.
+In questa fase, il discriminatore $D(\cdot)$ è mantenuto congelato,
+mentre lo SDVAE viene ottimizzato per indurlo a classificare i campioni sintetici
+come appartenenti alla distribuzione reale.
+In particolare, lo SDVAE minimizza la seguente perdita:
+\begin{equation}
+    \mathcal{L}_{adv} =
+    \mathrm{BCE}\!\left(
+    D(\tilde{x}), \, 0
+    \right)
+\end{equation}
+dove $\mathrm{BCE}(\cdot,\cdot)$ indica la Binary Cross-Entropy
+con logit e l’etichetta $0$ rappresenta la classe dei campioni reali.
+Questo termine spinge il generatore a produrre campioni sintetici
+indistinguibili da quelli reali nello spazio di input.
+\paragraph{Perdita di ricostruzione nello spazio latente}
+Questo termine viene introdotto al fine di preservare la struttura del mixup nello spazio latente.
+Dopo aver generato un campione sintetico $\tilde{x} = \mathrm{Dec}(z^{\text{mixup}})$,
+questo viene nuovamente codificato ottenendo i codici latenti
+$(z_u^{\text{gen}}, z_v^{\text{gen}})$.
+La perdita latente è quindi definita come:
+\begin{equation}
+    \mathcal{L}_{lat} =
+    \left\lVert z_u^{\text{gen}} - z_u^{\text{mixup}} \right\rVert_2^2
+    +
+    \left\lVert z_v^{\text{gen}} - z_v^{\text{mixup}} \right\rVert_2^2.
+\end{equation}
+Questo termine impedisce che il decoder–encoder alteri eccessivamente
+le rappresentazioni latenti sintetiche,
+preservando la coerenza semantica appresa dallo SDVAE.
+\paragraph{Funzione di perdita complessiva}
+La funzione di perdita complessiva adottata durante la fase di addestramento GAN-like
+è definita come:
+\begin{equation}
+    \mathcal{L}_{GAN} =
+    \mathcal{L}_{rec}
+    +
+    \lambda_{adv}
+    \left(
+    \mathcal{L}_{adv}
+    +
+    \mathcal{L}_{lat}
+    \right)
+\end{equation}
+dove $\lambda_{adv}$ è un iperparametro che controlla l’importanza
+della componente avversariale e del vincolo di consistenza latente
+rispetto alla perdita di ricostruzione.
+Questa fase di addestramento avversariale viene eseguita localmente
+su ciascun client e consente di migliorare
+la qualità generativa e la robustezza dello SDVAE,
+rendendo il modello più efficace nell'affrontare
+scenari complessi come il Positive and Unlabeled Learning.
+Dopo aver effettuato la fase di addestramento GAN-like per un numero prestabilito di round federati,
+lo SDVAE viene utilizzato per generare due nuovi set di campioni sintetici tramite la procedura di mixup nello spazio latente, 
+questa volta ispirata all'approccio \textit{P3MIX}~\cite{li2022your}.
+A differenza del mixup classico usato fino ad ora, in cui le coppie di campioni vengono selezionate
+in modo puramente casuale, la procedura adottata in questo lavoro introduce
+un meccanismo di selezione guidata dei partner di mixup,
+con l'obiettivo di generare campioni informativi e semanticamente coerenti.
+In una fase preliminare di (\emph{warm-up}), per ciascun client viene costruito un
+\emph{pool di candidati} contenente un insieme di rappresentazioni latenti positive
+$(z_u, z_v)$ ad alta entropia, ovvero tutti quei campioni per i quali lo SDVAE produce le predizioni più incerte.
+Formalmente, la selezione dei candidati avviene massimizzando l'entropia della
+distribuzione di probabilità ottenuta applicando la softmax alla componente disentangled $z_v$,
+così da privilegiare i campioni prossimi al piano di decisione.
+Successivamente, per ogni campione $x$ appartenente all’insieme dei dati etichettati
+e non etichettati, viene generato un campione sintetico mediante mixup nello spazio latente.
+Dato un campione di riferimento $(z_u^i, z_v^i)$ e un partner $(z_u^j, z_v^j)$ selezionato
+secondo la strategia P3Mix, le rappresentazioni latenti miste sono ottenute tramite le formule rappresentate 
+dall'Equazione ~\ref{prima_eq_mixup} all'Equazione \ref{terza_eq_mixup}, con $\lambda \sim \mathrm{Beta}(\alpha,\alpha)$.
+Il vettore latente risultante $z^{\text{mix}} = [z_u^{\text{mix}}, z_v^{\text{mix}}]$
+viene quindi decodificato tramite il decoder dello SDVAE,
+ottenendo un nuovo campione sintetico $\tilde{x}$.
+
+A ciascun campione sintetico $\tilde{x}$ generato tramite mixup nello spazio latente
+viene associata un’etichetta \emph{soft}, ottenuta come combinazione convessa
+delle etichette dei due campioni di partenza.
+Siano $y_i, y_j \in \{0,1\}$ le etichette binarie associate rispettivamente
+ai campioni $(z_u^i, z_v^i)$ e $(z_u^j, z_v^j)$.
+L’etichetta del campione mixato viene definita come:
+\begin{equation}
+    \tilde{y} = \lambda y_i + (1 - \lambda) y_j   
+\end{equation}
+dove $\tilde{y}$ rappresenta la probabilità di appartentenza del campione alla classe positiva.
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/GAN Phase.png}
+    \caption{Fase di addestramento GAN-like e generazione dei campioni sintetici.
+    $1)$ Il generatore (lo SDVAE) e il discriminatore vengono addestrati in modo alternato. Lo SDVAE viene ottimizzato per generare campioni sintetici attraverso mixup (in rosso) che il discriminatore classifica come reali.
+    $2)$ Lo SDVAE viene utilizzato per generare nuovi campioni sintetici tramite mixup \emph{P3MIX}~\cite{li2022your} nello spazio latente. In particolare vengono prodotti un set di dati di addestramento e uno di validazione.}
+    \label{fig:ganphase}
+\end{figure}
+La rappresentazione grafica della fase di addestramento GAN-like e di generazione dei dati è mostrata in figura~\ref{fig:ganphase}.
+Questa strategia consente di modellare esplicitamente l’incertezza associata
+ai campioni sintetici, risultando particolarmente adatta
+al contesto di \emph{Positive and Unlabeled Learning},
+in cui le etichette negative possono essere affette da rumore
+e le etichette positive sono disponibili in quantità limitata.
+Infine, i campioni sintetici generati vengono filtrati, andando a mantenere tutti quelli appartenenti
+alla classe positiva ed effettuando una selezione di quelli appartenenti alla classe negativa, in maniera tale da
+non sbilanciare eccessivamente il dataset locale del client. Vengono così prodotti due nuovi set di dati sintetici:
+\begin{itemize}
+    \item un set di addestramento, composto da $N_{train}$, chiamato Mixup Training Set (MTS);
+    \item un set di validazione, composto da $N_{val}$ , chiamato Mixup Validation Set (MVS).
+\end{itemize}
+
+\section{Fase di riaddestramento e calibrazione}
+I nuovi dati di addestramento MTS generati vengono integrati nei dataset locali dei client,
+consentendo di ampliare la varietà e la copertura delle istanze osservate durante l'addestramento.
+Si avvia quindi una nuova fase di addestramento locale dello SDVAE,
+utilizzando il dataset arricchito con i campioni sintetici. La logica di addestramento rimane invariata rispetto alla fase di pre-addestramento,
+come descritto dall'Equazione~\ref{prima_eq_sdvae} all'Equazione~\ref{ultima_eq_sdvae}
+ma l'inclusione dei nuovi dati consente al modello di apprendere rappresentazioni più robuste e generalizzabili.
+Dopo aver effettuato il riaddestramento dello SDVAE
+per un numero prestabilito di round federati necessario a garantirne la convergenza,
+si procede con una fase finale di calibrazione delle probabilità generate dal classificatore $C$.
+Questa fase risulta particolarmente importante nel contesto del Positive and Unlabeled Learning,
+in cui le etichette disponibili sono incomplete e causano una distorsione nelle stime di probabilità prodotte dal modello.
+In presenza del paradigma PU, infatti, il modello tende a sovrastimare la probabilità di appartenenza alla classe positiva e
+le distribuzioni delle probabilità predette per le due classi risultano fortemente sovrapposte.
+Per effettuare questa fase di calibrazione, il modello usa il dataset MVS generato nella fase precedente,
+composto da campioni sintetici. Una volta ottenute le probabilità $\hat{p}$ predette dalla componente generativa per tali campioni,
+si procede innanzitutto alla determinazione della soglia decisionale ottimale
+operando nello spazio dei \emph{log-odds}.
+In particolare, viene applicata una trasformazione di \emph{shift}
+definita come:
+\begin{equation}
+\hat{p}_{\text{shifted}}=
+SIG\left(
+\log \frac{\hat{p}}{1 - \hat{p}} - \delta
+\right),
+\end{equation}
+dove $SIG(\cdot)$ indica la funzione sigmoide
+e $\delta$ è un parametro di traslazione.
+
+
+
+
+
+
+Questa trasformazione è monotona rispetto a $\hat{p}$ e preserva
+l’ordinamento delle predizioni, ma introduce una traslazione globale
+nello spazio dei log-odds.
+Il parametro $\delta$ agisce come un termine di bias che modifica
+la calibrazione delle probabilità predette,
+consentendo di compensare la distorsione indotta dal paradigma
+Positive and Unlabeled Learning.
+In particolare, lo shift permette di separare meglio le distribuzioni
+di probabilità associate alle due classi,
+migliorando il compromesso tra falsi positivi e falsi negativi
+in presenza di etichette incomplete.
+Il valore ottimale di $\delta$ viene selezionato
+massimizzando la F1-score sul set di validazione,
+in modo da bilanciare \emph{precision} e \emph{recall}
+in uno scenario che, a differenza del setup originale del problema, opera su 
+un dataset sintetico bilanciato e con etichettatura completa.
+A causa della traslazione indotta dallo \emph{shift}, si adotta una strategia di calibrazione delle probabilità
+basata sulla \emph{Focal Temperature Scaling},
+che estende il classico Temperature Scaling introducendo
+una trasformazione di tipo focal~\cite{komisarenko2024improving}.
+
+\begin{figure}[t!]
+    \centering
+
+    \begin{subfigure}{0.61\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/LogOddsPrecalib.png}
+        \caption{Distribuzione dei log-odds predetti dal modello prima della calibrazione.}
+        \label{fig:logodds_nocalib}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.61\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/LogOddsPostcalib.png}
+        \caption{Distribuzione dei log-odds predetti dal modello dopo la calibrazione.}
+        \label{fig:logodds_yescalib}
+    \end{subfigure}
+
+    \caption{Effetto della calibrazione sulla distribuzione dei log-odds predetti dal modello. (a) Prima della calibrazione, le distribuzioni delle classi positiva e negativa risultano sovrapposte a causa della distorsione indotta dal paradigma Positive and Unlabeled Learning. (b) Dopo l'applicazione dello shift $\delta$ e della Focal Temperature Scaling, le distribuzioni risultano maggiormente separate, migliorando la capacità discriminativa del classificatore e il bilanciamento tra precision e recall.}
+    \label{fig:logodds_calib}
+\end{figure}
+
+Questa tecnica combina due effetti complementari:
+da un lato, il ridimensionamento delle logit tramite una temperatura $T$
+consente di controllare il livello globale di confidenza del modello, mentre
+dall' altro la \emph{focal calibration map} attenua selettivamente
+le predizioni eccessivamente confidenti,
+agendo in modo non lineare sulle probabilità.
+In Figura~\ref{fig:logodds_calib} viene mostrato l'effetto combinato di shift e focal temperature scaling sulla distribuzione dei 
+log-odds predetti dal modello, evidenziando come la calibrazione del classificatore consenta di separare meglio le distribuzioni associate alle 
+classi positiva e negativa, migliorando la capacità discriminativa del modello in presenza di etichette incomplete.
+Dal punto di vista teorico, la Focal Temperature Scaling può essere interpretata
+come una ricalibrazione post-hoc che preserva l'ordinamento delle predizioni
+ma modifica la loro distribuzione,
+migliorando l'allineamento tra probabilità predette e probabilità reali.
+Questo aspetto è particolarmente rilevante nel contesto PU,
+dove l'asimmetria informativa e la presenza di campioni non etichettati
+rendono inaffidabili le stime di probabilità ottenute tramite
+funzioni di perdita proprie standard.
+Sia $s \in \mathbb{R}^N$ il vettore di logit prodotto
+dal classificatore $C$, con $N$ classi.
+Il primo passo consiste nell’applicare una trasformazione
+di temperatura alle logit:
+\begin{equation}
+    q = \frac{s}{T}.
+\end{equation}
+Successivamente, la \emph{focal calibration map}
+viene applicata componente per componente alle probabilità $q$,
+ottenendo le probabilità ricalibrate:
+\begin{equation}
+\hat{p}(q) =
+\frac{1}{
+1 + \left( \frac{1 - q}{q} \right)^{\gamma}
+\frac{(1-q)-\gamma(q\log(q))}{q-\gamma(1-q)\log(1-q)}
+},
+\end{equation}
+dove il parametro $\gamma$ controlla il grado di attenuazione
+delle predizioni eccessivamente confidenti,
+risultando particolarmente efficace in presenza di
+incertezza sulle etichette.
+
+I parametri di calibrazione $T$ e $\gamma$ vengono selezionati
+mediante una procedura di \emph{grid search}
+su un insieme di validazione,
+minimizzando l’\emph{Expected Calibration Error} (ECE),
+che quantifica la discrepanza tra le probabilità predette
+dalla componente generativa e le frequenze empiriche osservate.
+Attraverso tale procedura, le probabilità di output risultano significativamente
+più affidabili e coerenti con il reale grado di incertezza del problema.
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/Recalib Phase.png}
+    \caption{Fase di riaddestramento e calibrazione del modello locale di ciascun client.
+    $1)$ Viene effettuato il riaddestramento dello SDVAE utilizzando il dataset locale arricchito con i campioni sintetici generati nella fase precedente.
+    $2)$ Viene effettuata la calibrazione, tramite lo SDVAE, delle probabilità predette dal classificatore $C$ utilizzando i dati di validazione generati nella fase precedente.}
+    \label{fig:recalibphase}
+\end{figure}
+Sia $\{(\hat{p}_i, y_i)\}_{i=1}^N$ l’insieme dei campioni di validazione,
+dove $\hat{p}_i \in (0,1)$ rappresenta la probabilità predetta 
+per il campione $i$ e $y_i \in [0,1]$ è il corrispondente target,
+che esprime il grado di appartenenza stimato alla classe positiva.
+Per valutare la qualità della calibrazione delle probabilità,
+viene adottata una variante della \emph{Expected Calibration Error} (ECE)
+estesa al caso di etichette fuzzy.
+
+L’intervallo $(0,1)$ delle probabilità predette viene suddiviso in $B$ sotto-intervalli
+$\{I_b\}_{b=1}^B$ mediante una strategia di \emph{quantile binning},
+in modo tale che ciascun bin contenga approssimativamente lo stesso numero di campioni.
+Indicando con $N_b$ il numero di campioni appartenenti al bin $I_b$,
+la confidenza media e l’accuratezza media fuzzy associate al bin sono definite come:
+\begin{equation}
+    \mathrm{conf}(I_b) = \frac{1}{N_b} \sum_{i \in I_b} \hat{p}_i,
+\end{equation}
+\begin{equation}
+    \mathrm{acc}(I_b) = \frac{1}{N_b} \sum_{i \in I_b} y_i.
+\end{equation}
+
+La Expected Calibration Error è quindi definita come:
+\begin{equation}
+    \mathrm{ECE} =
+    \sum_{b=1}^{B}
+    \frac{N_b}{N}
+    \left|
+        \mathrm{conf}(I_b) - \mathrm{acc}(I_b)
+    \right|.
+    \label{eq:ece_fuzzy}
+\end{equation}
+
+La rappresentazione grafica della fase di calibrazione è mostrata in figura ~\ref{fig:recalibphase}, dove si può notare come 
+vengano utilizzati i campioni sintetici generati nella fase precedente per effettuare la calibrazione delle probabilità predette dal classificatore $C$.
+Il risultato finale di queste fasi di addestramento e calibrazione
+è un modello federato in grado di combinare una buona capacità
+discriminativa con stime probabilistiche ben calibrate,
+rendendolo particolarmente adatto ad affrontare le sfide
+poste dalla Malware Detection nel contesto
+del Positive and Unlabeled Learning.

@@ -1,15 +1,515 @@
-\chapter{Stato dell'arte }
-In questa sezione vengono analizzati i principali contributi già eistenti in letteratura. Inizialmente viene introdotto l’apprendimento federato, descrivendone i principi fondamentali, i vantaggi in termini di privacy e scalabilità e le principali applicazioni. Successivamente viene presentato il paradigma di Positive and Unlabeled Learning, illustrandone le assunzioni di base, le formulazioni più diffuse e le strategie adottate per l’addestramento di modelli in presenza di dati parzialmente etichettati, in cui sono disponibili solo pochi esempi positivi affidabili.
-La sezione prosegue con l’esposizione delle principali architetture impiegate in contesti semi-supervisionati, soffermandosi sul Semi-Supervised Disentangled Variational AutoEncoder (SDVAE) e sull’integrazione di un discriminatore che consente un addestramento di tipo GAN-like. Si illustrano i vantaggi nell'utilizzare tali componenti e di come la loro integrazione risulti efficace all'interno del paradigma PU. 
-Viene inoltre presentata una rassegna delle tecniche di data augmentation, con particolare attenzione al metodo Mixup e alle sue varianti, evidenziandone i benefici in termini di regolarizzazione e miglioramento della capacità di generalizzazione in scenari caratterizzati da classi sbilanciate.
-Infine, vengono esaminate le tecniche di ricalibrazione delle probabilità, discutendo le principali problematiche legate all’affidabilità delle stime probabilistiche dei classificatori che lavorano col parafigma PU e i metodi proposti in letteratura per migliorarne la calibrazione in problemi di classificazione binaria.
-\label{chap:stato-arte}
-\section{Federated Learning}
+\chapter{Stato dell'arte}
+In questa sezione vengono analizzati i principali contributi già esistenti in letteratura. 
+Inizialmente viene introdotto il contesto della malware detection su dispositivi mobili, delineando le famiglie di minacce più 
+diffuse e le tecniche maggiormente adottate per il loro rilevamento. Vengono quindi discussi i benefici e le criticità legate 
+all’impiego di approcci basati su machine learning, con particolare attenzione ai problemi di scalabilità, generalizzazione e 
+gestione dei dati sensibili.
+In tale contesto si inserisce l'apprendimento federato, un paradigma di apprendimento collaborativo che ha recentemente 
+attirato un crescente interesse grazie alla sua capacità di unire efficacia predittiva e tutela della privacy degli utenti.
+Ne vengono introdotti i principi fondamentali, evidenziandone i vantaggi in termini di distribuzione del carico computazionale e 
+le principali applicazioni nel dominio della sicurezza informatica.
+Il capitolo approfondisce successivamente il paradigma del Positive and Unlabeled Learning, particolarmente rilevante negli
+scenari di malware detection reali, in cui la disponibilità di dati etichettati è spesso limitata. Vengono analizzate le 
+assunzioni alla base del paradigma, le formulazioni più comuni e le strategie di apprendimento adottate in presenza di un insieme 
+ridotto di esempi positivi affidabili.
+All'interno di questo scenario semi-supervisionato, vengono esaminate alcune architetture di modelli generativi, soffermandosi in 
+particolare sui Variational AutoEncoders e sulle loro estensioni. Tra queste, il Semi-Supervised Disentangled Variational 
+AutoEncoder si distingue per la capacità di apprendere rappresentazioni latenti informative, risultando particolarmente adatto 
+alla gestione di dati complessi e parzialmente etichettati.
+Infine, il capitolo introduce le Generative Adversarial Networks, evidenziandone l'efficacia in contesti semi-supervisionati e la 
+loro integrazione nel paradigma PU. Viene esposto come la capacità generativa delle GAN consenta di migliorare la 
+robustezza dei modelli e di mitigare l'impatto del rumore nelle etichette. Si conclude con una panoramica delle principali 
+applicazioni delle GAN in ambito di Federated Learning, sottolineando i vantaggi derivanti dal loro impiego in scenari 
+distribuiti e sensibili alla privacy.
 
-In scenari reali, in particolare negli ambienti Android, i dati risultano distribuiti su un insieme di dispositivi appartenenti a diversi utenti. In tali contesti, i modelli di rilevamento del malware devono confrontarsi con fenomeni come il \emph{concept drift}~\cite{augello2025hybrid}, che rendono necessario un aggiornamento periodico dei modelli al fine di preservarne l’efficacia nel tempo~\cite{10.1145/3702990}. 
-Per affrontare tali problematiche, la letteratura ha esplorato diversi approcci di apprendimento collaborativo ~\cite{abdulrahman2020survey}, che prevedono l’impiego di un server centrale incaricato di condensare la conoscenza appresa localmente dai singoli dispositivi e di redistribuirla sotto forma di un modello globale più generale e scalabile. Questi approcci consentono di sfruttare informazioni provenienti da una pluralità di dispositivi, mantenendo al contempo un certo grado di decentralizzazione del processo di apprendimento e soprattutto di privacy degli utenti stessi.
-Il \emph{Federated Learning}~\cite{ZHANG2021106775} rappresenta uno dei principali paradigmi di apprendimento collaborativo proposti per affrontare le limitazioni degli approcci centralizzati~\cite{10.1007/978-3-031-47508-5_2}. In questo contesto, il modello viene addestrato localmente sui dispositivi degli utenti, mentre solo gli aggiornamenti dei parametri vengono condivisi con un server centrale, che si occupa di aggregarli per ottenere un modello globale ottenuto sfruttando delle apposite tecniche di aggregazione~\cite{GUENDOUZI2023103714}. Tale strategia consente di preservare la privacy dei dati sensibili, riducendo al contempo la necessità di trasferire grandi quantità di informazioni grezze.
-L’ architettura di apprendimento federato è strutturata attorno a due entità fondamentali: i client, che rappresentano i vari dispositivi mobili, e il server centrale citato prima. Il funzionamento di tale architettura si sviluppa attraverso una sequenza di fasi iterative~\cite{naik2023introduction}. In una fase iniziale, il server mette a disposizione dei client un modello globale, che può essere generico o mantenuto da un precedente addestramento.
-Ciascun client procede quindi all’ aggiornamento locale del modello, effettuando l’ addestramento sui dati disponibili. Grazie a questo metodo ogni modello si adatta alle necessità locali e non condivide nessun tipo di informazione col server. Al termine dell' addestramento, i client inviano al server esclusivamente i parametri aggiornati del modello locale, preservando così la riservatezza delle informazioni sensibili.
-Il server raccoglie gli aggiornamenti locali provenienti dai diversi dispositivi e li combina per ottenere una nuova versione del modello globale. Tale procedura viene comunemente realizzata mediante l’ utilizzo di specifici algoritmi~\cite{naik2023introduction}, che consentono di elaborare la conoscenza appresa da tutti i client, migliorando la capacità di generalizzazione e la robustezza del modello finale. Una volta completata l’ aggregazione, i parametri del modello globale aggiornati vengono ridistribuiti ai modelli locali.
-Questo processo è eseguito per un numero prefissato di iterazioni o fino al raggiungimento di criteri di convergenza. Grazie a questo procedimento, i client utilizzano un modello che si migliora progressivamente, che integra informazioni provenienti da più fonti e riesce soprattutto a tutelare la privacy degli utenti.
+
+\label{chap:stato-arte}
+\section{Malware Detection su Dispositivi Mobili}
+Con il passare degli anni, i dispositivi mobili hanno assunto un ruolo sempre più centrale nella vita quotidiana degli utenti, diventando strumenti indispensabili per 
+la comunicazione, l' intrattenimento e la gestione delle attività personali e professionali. Tuttavia, questa diffusione ha portato all'inevitabile ascesa di minacce informatiche 
+mirate a infettare tali dispositivi, con un aumento significativo dei casi di malware progettati per compromettere la sicurezza e la privacy degli utenti~\cite{aslan2020comprehensive}.
+Nello specifico, un malware è un software dannoso creato con l'intento di infiltrarsi, danneggiare o sfruttare un sistema informatico senza il consenso dell'utente.
+I malware possono assumere diverse forme, tra cui virus, worm, trojan, ransomware e spyware, ognuno con modalità di attacco e obiettivi specifici~\cite{kamal2016survey}. 
+Essi si differenziano per il diverso comportamento che assumono una volta installati sul dispostivio: i virus, per esempio, si diffondono allegandosi a file legittimi 
+o programmi eseguibili e vengono attivati quando l'utente esegue inconsapevolmente il file infetto. I worm sono malware autonomi che si propagano 
+automaticamente attraverso la rete sfruttando vulnerabilità dei servizi di rete o del sistema operativo, senza richiedere l’intervento dell’utente~\cite{weaver2003taxonomy}.
+Infine i trojan si presentano come software legittimi, ma una volta eseguiti, consentono agli attaccanti di ottenere l’accesso remoto al dispositivo infetto,
+permettendo loro di rubare informazioni sensibili o installare ulteriori malware~\cite{ravichandran2024comprehensive}.
+La diffusione e la varietà di queste tipologie di attacco ha portato la comunità scientifica a porre grande attenzione allo sviluppo di tecniche efficaci per il rilevamento e la mitigazione delle minacce 
+informatiche sui dispositivi mobili, con l’obiettivo di proteggere gli utenti e garantire la sicurezza delle loro informazioni personali. Negli ultimi anni, la malware
+detection si è evoluta notevolmente, passando da approcci basati su firme statiche a metodi più sofisticati che sfruttano l’apprendimento automatico e l’intelligenza 
+artificiale.
+Scendendo più nel dettaglio, i metodi signature-based sono la famiglia di tecniche più tradizionali per il rilevamento del malware. Il principio alla
+loro base è quello di identificare delle sequenze di byte o pattern specifici, noti appunto come firme, univoci per ogni tipo di malware~\cite{venugopal2008efficient}. 
+Le firme sono inizialmente estratte da un'analisi preliminare di campioni malware noti e archiviate in un database. Durante la scansione, il sistema confronta i file presenti sul dispositivo con le firme memorizzate,
+segnalando come potenzialmente dannosi quelli che corrispondono a una firma esistente. Questo processo può essere formalizzato come un problema di 
+multi-pattern matching~\cite{venugopal2008efficient,koudas2004flexible}, in cui un insieme di firme deve essere confrontato con sequenze di byte all'interno dei file da analizzare.
+Gli approcci basati sulle firme risultano particolarmente efficaci nel rilevare minacce conosciute, offrendo un elevato tasso di precisione e un basso tasso di falsi positivi. 
+I metodi basati su firme presentano, tuttavia, alcune limitazioni significative, come l'incapacità di rilevare nuove varianti di malware o attacchi zero-day, che sfruttano vulnerabilità ancora sconosciute.
+Per contrastare queste limitazioni la ricerca si è progressivamente orientata verso metodi che integrano il Machine Learning (ML), i quali permettono di apprendere 
+automaticamente caratteristiche discriminanti a partire dai dati, modellando il malware non solo in termini di sequenze di byte, ma anche attraverso feature 
+statistiche, strutturali o comportamentali. Questo cambio di paradigma consente di migliorare la capacità di generalizzazione dei sistemi di rilevamento, 
+favorendo l'individuazione di varianti sconosciute e adattandosi più efficacemente all'evoluzione continua delle minacce.
+Una delle principali sfide nell'applicazione del machine learning alla malware detection riguarda la disponibilità e la qualità dei dati di addestramento. Le feature
+menzionate prima per addestrare un modello di machine learning possono essere estratte sia tramite analisi statica che dinamica del software. 
+
+L'analisi dinamica prevede l'esecuzione del software in un ambiente controllato, come una sandbox o una macchina virtuale, al fine di monitorarne il comportamento in 
+tempo reale~\cite{bulazel2017survey}. Durante questa fase vengono raccolte informazioni dettagliate sulle operazioni effettuate dal software, 
+come l'accesso ai file di sistema, le chiamate di rete, l'uso della memoria e le interazioni con altre applicazioni. Questi dati comportamentali vengono 
+successivamente utilizzati per estrarre feature più complesse e rappresentative, in grado di descrivere il reale comportamento del malware.
+L'analisi dinamica risulta quindi uno strumento efficace per contrastare la nascita di malware sempre più sofisticati e innovativi. Tuttavia, da sola non è sufficiente 
+a garantire una protezione completa. Molti malware moderni, infatti, sono progettati per rilevare ambienti di analisi e modificare il proprio comportamento di 
+conseguenza, evitando di manifestare le caratteristiche malevole durante l'esecuzione in sandbox. Questa tecnica è nota come \emph{evasione}~\cite{bulazel2017survey}.
+Nel corso degli anni sono state studiate diverse contromisure per contrastare l'evasione; tra le più efficaci emerge il concetto di trasparenza~\cite{afianian2019malware},
+che consiste nell'utilizzo di ambienti di analisi in grado di mimare in modo quanto più fedele le condizioni reali di un dispositivo mobile. Per questo motivo 
+sono stati sviluppati sandbox sempre più sofisticati, capaci di emulare con elevato realismo il comportamento di un vero dispositivo~\cite{yokoyama2016sandprint}.
+Sebbene sia stato fatto notevole progresso in questo ambito, l'analisi dinamica rimane comunque un processo complesso e dispendioso in termini di tempo e risorse computazionali,
+limitando la sua applicabilità in scenari reali dove è necessario analizzare grandi volumi di software in tempi rapidi.
+Un ruolo fondamentale in questo contesto è ricoperto dall'analisi statica, che consiste nell'esame del codice sorgente o del file eseguibile senza eseguirlo, 
+analizzando il codice binario o sorgente al fine di individuare pattern sospetti~\cite{pan2020systematic}. Durante tale processo vengono estratte firme note, librerie 
+importate dalle applicazioni e stringhe leggibili. Si tratta di feature simili a quelle utilizzate nei metodi signature-based, ma impiegate come input per l'addestramento 
+di modelli di machine learning.
+Sebbene l'analisi statica risulti efficiente in termini di tempo e risorse computazionali, 
+essa presenta importanti limiti strutturali~\cite{moser2007limits}, tra cui l'incapacità di contrastare tecniche come l'offuscamento e la cifratura del codice, 
+progettate per nascondere il comportamento malevolo del software. Inoltre, l'analisi statica non consente di osservare il comportamento del software in esecuzione, 
+perdendo informazioni cruciali quali le interazioni con il sistema operativo e le comunicazioni di rete.
+L'analisi delle applicazioni basata sulle feature dinamiche contrasta queste problematiche ma risulta estremamente difficile da ottimizzare in termini di tempo e
+risorse computazionali. È per questo motivo che è preferibile adottare metodi che si basano sull'analisi statica, anche se questi ultimi soffrono di una rilevante
+perdita di prestazioni nel lungo periodo~\cite{augello2025hybrid}.
+L'efficacia dei metodi di Machine Learning per malware detection si basa, infatti, sull'assunzione che i dati di addestramento provengano da una popolazione stazionaria, 
+ovvero che la distribuzione delle caratteristiche non cambi nel tempo. Questa ipotesi è spesso violata nel contesto dei malware,
+poiché essi si evolvono continuamente per adattarsi a nuove tecnologie, nuove funzionalità e, come già menzionato, per aggirare i sistemi di rilevamento.
+In letteratura, questa variazione temporale della distribuzione dei dati è nota come concept drift. In~\cite{suarez2023survey} si parla anche di come il concept drift
+possa essere distinto tra reale, quando cambiano sia la distribuzione statistica sia il concetto da apprendere, oppure virtuale, 
+quando varia solo la distribuzione dei dati ma non il concetto sottostante. Quest’ultimo caso è tipico di domini come spam e malware.
+Il concept drift può manifestarsi in diverse forme~\cite{vzliobaite2010learning}, tra cui:
+\begin{itemize}
+    \item \textbf{Drift improvviso}: si verifica quando la distribuzione dei dati cambia bruscamente in un breve intervallo di tempo. 
+    Ad esempio, l’emergere di una nuova famiglia di malware che sfrutta una vulnerabilità appena scoperta può causare un cambiamento improvviso nel comportamento del 
+    malware.
+    \item \textbf{Drift graduale}: si manifesta quando la distribuzione dei dati cambia lentamente nel tempo.
+    Questo tipo di drift può essere osservato quando i malware evolvono progressivamente, per esempio modificando il loro 
+    comportamento in risposta a contromisure adottate dagli utenti, o quando nuovi malware appartenenti alla stessa famiglia vengono rilasciati con caratteristiche leggermente diverse.
+\end{itemize}
+
+Il concept drift rappresenta quindi una sfida significativa per i modelli di machine learning applicati alla malware detection, poiché può compromettere la loro 
+capacità di generalizzare a nuovi dati. I malware moderni sono progettati per adattarsi rapidamente alle contromisure e la loro evoluzione continua (dovuta a 
+cambiamenti naturali del codice, a variazioni dell’ambiente di sviluppo, alla continua nascita di nuove famiglie di malware
+ e a tecniche di offuscamento e polimorfismo)~\cite{jordaney2017transcend} 
+provoca una progressiva alterazione delle caratteristiche osservabili nei campioni analizzati.
+
+\section{Federated Learning}
+ Nei contesti reali di malware detection, in particolare negli ambienti Android, la distribuzione dei dati e l’evoluzione continua 
+delle minacce danno origine a fenomeni di concept drift, che compromettono progressivamente l’efficacia dei modelli 
+addestrati su dati storici.
+Per contrastare tale dinamica, risulta necessario aggiornare periodicamente i modelli di rilevamento~\cite{10.1145/3702990}. 
+Tuttavia, un riaddestramento centralizzato e frequente comporta costi elevati in termini di comunicazione, latenza e 
+gestione dei dati, oltre a sollevare rilevanti problematiche di privacy. In questo scenario, il Federated Learning (FL) emerge 
+come un paradigma efficace per consentire l’aggiornamento dei modelli in modo distribuito, sfruttando i dati locali presenti 
+sui dispositivi degli utenti senza richiederne la centralizzazione~\cite{augello2025hybrid}.
+La letteratura ha esplorato diversi approcci di apprendimento collaborativo
+~\cite{abdulrahman2020survey}, che prevedono l’impiego di un server centrale incaricato di condensare la conoscenza appresa 
+localmente dai singoli dispositivi e di redistribuirla sotto forma di un modello globale più generale e scalabile. Questi approcci 
+consentono di sfruttare informazioni provenienti da una pluralità di dispositivi, mantenendo al contempo un certo grado di 
+decentralizzazione del processo di apprendimento e soprattutto di privacy degli utenti stessi.
+Il Federated Learning~\cite{ZHANG2021106775} è un paradigma di apprendimento collaborativo che permette di addestrare modelli senza centralizzare i dati degli 
+utenti, superando i limiti dei modelli tradizionali~\cite{10.1007/978-3-031-47508-5_2}. L’architettura del FL si basa su due entità principali: i client, cioè i 
+dispositivi locali degli utenti, e un server centrale. Il processo inizia con la distribuzione di un modello globale ai client, che lo aggiornano localmente 
+utilizzando i propri dati, senza condividerli. Al termine dell’addestramento, ogni client invia al server solo i parametri aggiornati del modello, che vengono 
+aggregati mediante algoritmi specifici~\cite{naik2023introduction} per ottenere una nuova versione del modello globale, che viene poi 
+ridistribuita ai client per ulteriori aggiornamenti.
+Una sola iterazione di questo processo è definita come un round di Federated Learning e l'addestramento 
+completo del modello avviene attraverso molteplici round consecutivi.
+All'inizio di ciascun round~$t$, il server centrale distribuisce ai client una copia dei parametri
+del modello globale~$f_{\theta^{(t)}}$.
+Ogni client $k$ utilizza tali parametri come inizializzazione e procede all'addestramento locale
+del modello sui propri dati, ottenendo un insieme di parametri aggiornati~$\theta_k^{(t+1)}$.
+L'addestramento locale avviene in modo indipendente su ciascun client e non richiede la condivisione
+dei dati né comunicazione diretta tra i dispositivi.
+Al termine del round di addestramento locale, i client inviano al server centrale esclusivamente
+i parametri aggiornati del modello. Il server aggrega tali aggiornamenti per ottenere una nuova
+versione del modello globale. 
+Il modo più semplice di effettuare tale aggregazione è mediante una procedura di \emph{Federated Averaging} (FedAvg),
+che consiste nel calcolare media dei parametri locali:
+\begin{equation}
+    \theta^{(t+1)} = \frac{1}{K} \sum_{k=1}^{K} \theta_k^{(t+1)}.
+\end{equation}
+Questo schema di aggregazione consente al modello globale di incorporare la conoscenza appresa
+localmente dai diversi client e di aggiornarsi ottenendo così una nuova versione~$f_{\theta^{(t+1)}}$, più robusta e più capace di generalizzare.
+Il ciclo di aggiornamento e aggregazione si ripete per più iterazioni fino al raggiungimento dei criteri di convergenza, permettendo al modello di migliorare 
+progressivamente grazie all’integrazione delle conoscenze provenienti da tutti i client.
+La Figura~\ref{fig:img_FL} illustra schematicamente il funzionamento del Federated Learning, ponendo attenzione alle fasi 
+di aggregazione e ridistribuzione del modello globale tra i client.
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/img_federato.png}
+    \mycaption{Diagramma illustrativo del Federated Learning}{\figcite{ZHANG2021106775}}
+    \label{fig:img_FL}
+\end{figure}
+
+L'approccio descritto consente di addrontare una delle criticità più rilevanti dell'addestramento di modelli complessi in ambienti distribuiti: le limitate capacità computazionali
+e di memoria dei dispositivi mobili. Infatti, il Federated Learning, permette di addestrare localmente una copia del modello utilizzando solo i dati presenti sul singolo dispositivo
+mentre un server centrale si occupa di coordinare l'aggregazione degli aggiornamenti, riducendo significativamente il carico computazionale su ciascuno di essi.
+L'aggregazione dei contributi dei client porta il sistema a compensare diversi errori locali, come l'overfitting dovuto al dataset di ridotte dimensioni, la presenza 
+di rumore nei dati o la distribuzione non uniforme delle classi di appartenenza dei campioni~\cite{10.1145/3469029}.
+Il Federated Learning, tuttavia, introduce anche nuove sfide in termini di sicurezza e robustezza: dispositivi compromessi possono inviare aggiornamenti malevoli, 
+consentendo attacchi di inferenza o l'inserimento di backdoor nel modello globale, con potenziali ripercussioni sulla correttezza delle predizioni e sulla 
+riservatezza dei dati~\cite{lyu2020threatsfederatedlearningsurvey}. Per mitigare tali rischi vengono adottate tecniche quali la privacy differenziale~\cite{nawshin2024ai}, 
+la crittografia omomorfica, meccanismi di aggregazione robusta, strategie di selezione adattiva dei client e protocolli di comunicazione asincrona~\cite{9945997}.
+Grazie a queste soluzioni, il Federated Learning è stato applicato con successo in diversi ambiti, incluso il rilevamento di malware su 
+dispositivi mobili~\cite{rey2022federated,venkatasubramanian2023iot,augello2025stackelberg,augello2025m2fd}, dimostrando come sia possibile addestrare modelli collaborativi efficaci preservando al 
+contempo la privacy degli utenti, poiché i dati sensibili rimangono confinati sui dispositivi locali e non vengono mai condivisi direttamente.
+
+\section{Positive and Unlabeled Learning}
+Nel contesto della malware detection, la disponibilità di dati etichettati rappresenta una sfida significativa per l'applicazione di tecniche di apprendimento supervisionato.
+Le principali difficoltà derivano dalla natura dinamica e in continua evoluzione dei malware, che rendono irrelistico presumere che tali dati siano analizzati e correttamente
+etichettati in tempi brevi. 
+Inoltre, l’analisi manuale dei campioni di malware richiede competenze specialistiche e un impiego significativo di 
+risorse computazionali e umane, rendendo di fatto impraticabile la costruzione e il mantenimento di dataset ampi, completi e 
+costantemente aggiornati.
+Di conseguenza, nella maggior parte degli scenari reali, solo una frazione limitata dei campioni può essere etichettata con elevato 
+grado di affidabilità, mentre una grande quantità di dati rimane priva di etichetta o presenta annotazioni 
+incomplete e potenzialmente rumorose.
+Alla luce di queste considerazioni, risulta più realistico modellare il problema assumendo che i campioni 
+etichettati rappresentino esclusivamente esempi positivi affidabili, mentre i campioni non etichettati costituiscano un 
+insieme eterogeneo che include sia software legittimi sia istanze di malware non ancora identificato. 
+Tale formulazione riflette in maniera più fedele le condizioni operative dei sistemi di malware detection e evidenzia i 
+limiti degli approcci di apprendimento supervisionato tradizionali, in quanto, soprattutto nelle fasi preliminari del processo di 
+etichettatura, l'assenza di comportamenti manifestamente malevoli non garantisce che un'applicazione sia effettivamente benigna.
+Questo scenario conduce naturalmente a un paradigma  di apprendimento semi-supervisionato noto come Positive and Unlabeled Learning 
+(PU Learning)~\cite{8900698}, in cui l'obiettivo è apprendere un modello discriminativo a partire da un insieme di esempi positivi 
+affidabili e da un insieme non etichettato, evitando l'assunzione irrealistica che i dati non etichettati siano esclusivamente negativi.
+Questo paradigma si basa su alcune assunzioni fondamentali. La più importante è che l'insieme non etichettato contenga sia istanze positive sia negative. 
+Ciò introduce una difficoltà intrinseca nel processo di apprendimento, poiché gli esempi positivi più ambigui, ossia quelli maggiormente simili ai negativi nello 
+spazio delle feature, risultano meno facilmente etichettabili. Questa osservazione è coerente con l'ipotesi di smoothness, secondo cui punti vicini nello spazio delle 
+feature tendono ad avere etichette simili.
+Un'ulteriore assunzione frequentemente adottata è quella di separabilità dei dati, secondo cui almeno una porzione della classe positiva deve essere 
+distinguibile da quella negativa. Inoltre, molti approcci al PU learning fanno uso dell'ipotesi Selected Completely At Random (SCAR), che assume che gli esempi positivi 
+etichettati costituiscano un campione casuale rappresentativo dell'intera distribuzione dei positivi~\cite{Bekker2020}.
+L'assunzione di separabilità implica che la distribuzione dei dati positivi non sia completamente 
+sovrapposta a quella dei dati negativi. In particolare, si richiede che esista almeno una regione dello spazio delle 
+caratteristiche in cui la probabilità che un’istanza appartenga alla classe positiva sia significativamente più alta 
+rispetto alla classe negativa~\cite{guan2020dataseparabilityneuralnetwork}. Questa condizione è fondamentale nel contesto del PU 
+learning, affinché un modello possa individuare segnali 
+discriminativi a partire dai soli esempi positivi etichettati e da un insieme di dati non etichettati contenente sia 
+istanze positive sia negative. In assenza di separabilità, ovvero quando le distribuzioni delle due classi coincidono o 
+risultano fortemente sovrapposte,  il problema diventa intrinsecamente ambiguo e difficile da risolvere
+dato che la distinzione tra esempi positivi e negativi risulta teoricamente non identificabile.
+
+Per quanto riguarda l'ipotesi SCAR~\cite{Bekker2020}, essa descrive il
+meccanismo di etichettatura dei dati positivi nel contesto del PU learning. Secondo tale assunzione,
+la probabilità che un'istanza positiva venga etichettata è costante e indipendente dalle sue
+caratteristiche osservate.Formalmente, indicando con $X$ il vettore delle feature osservate, $Y=1$ l'appartenenza alla classe positiva e con $S=1$ l'evento di 
+etichettatura di un campione positivo, ciò equivale ad assumere che il \textit{propensity score}
+\begin{equation}
+    e(x) = P(S = 1 \mid X = x, Y = 1),
+\end{equation}
+rappresenti la probabilità che un campione appartenente alla classe positiva venga etichettato come tale in funzione
+delle sue caratteristiche osservate~\cite{bekker2019beyond}.
+
+Nell’ipotesi SCAR, tale quantità è costante e pari a un valore
+\( c \), detto \textit{labeling frequency}, che misura il numero complessivo di esempi positivi che ricevono
+un'etichetta nel dataset~\cite{teisseyre2024verifyingselectedcompletelyrandom}.
+Una conseguenza fondamentale di questa ipotesi è che la distribuzione delle feature condizionata agli esempi positivi
+etichettati coincide con la distribuzione delle feature dell’intera classe positiva~\cite{teisseyre2024verifyingselectedcompletelyrandom}, 
+ovvero
+\begin{equation}
+    P(X \mid S = 1) = P(X \mid Y = 1).
+\end{equation}
+Questo implica che gli esempi positivi etichettati costituiscono un campione molto rappresentativo della
+popolazione positiva complessiva. L’assunzione SCAR rende il problema di apprendimento più
+trattabile sia dal punto di vista teorico che computazionale, consentendo l’utilizzo di metodi
+relativamente semplici basati sulla stima della frequenza di etichettatura e sulla correzione dei
+modelli naïve~\cite{Bekker2020,teisseyre2024verifyingselectedcompletelyrandom}. 
+Dal punto di vista algoritmico, i metodi di PU learning possono essere organizzati in diverse
+categorie principali~\cite{Bekker2020}, in funzione delle assunzioni adottate e delle strategie utilizzate per
+gestire l’assenza di esempi negativi etichettati:
+
+\begin{itemize}
+    \item \textbf{Metodi a due fasi (Two-step techniques)}, che si basano sull' assunzione di
+    separabilità. In una prima fase vengono identificati esempi negativi affidabili
+    (e, in alcuni casi, ulteriori positivi) a partire dai dati non etichettati, utilizzando misure
+    di distanza, clustering o modelli probabilistici. Nella seconda fase, tali esempi vengono
+    impiegati per addestrare un classificatore supervisionato o semi-supervisionato~\cite{kaboutari2014evaluation}. 
+    Questa categoria include diversi metodi come per esempio S-EM~\cite{liu2002partially}, Roc-SVM~\cite{li2003learning} e PEBL~\cite{yu2004pebl}.
+
+    \item \textbf{Metodi di biased learning}, che trattano i dati non etichettati come esempi
+    negativi affetti da rumore di etichetta. Questi assumono valida l’ipotesi SCAR e il rumore viene
+    compensato introducendo penalizzazioni asimmetriche, pesi differenti o strategie di
+    ri-campionamento. Questa categoria include principalmente varianti di Support Vector Machine, regressione
+    logistica pesata ed ensemble robusti come bagging~\cite{mordeleta2013bagging} e RESVM~\cite{claesen2015robust}.
+
+    \item \textbf{Metodi basati sull’incorporazione del class prior}, che sfruttano direttamente
+    la label frequency \( c \) derivante dall’assunzione SCAR~\cite{liu2015classification}. Questi approcci modificano il
+    processo di apprendimento tramite post-processing delle probabilità~\cite{elkan2008learning}, preprocessing dei
+    dati (ad esempio tramite ribilanciamento~\cite{elkan2001foundations}) oppure
+    modifiche dirette degli algoritmi, con l’obiettivo di ottenere confini di decisione corretti.
+
+    \item \textbf{Estensioni oltre l’assunzione SCAR}, che mirano a rilassare l’ipotesi di
+    selezione completamente casuale introducendo assunzioni più generali, come SAR
+    (Selected At Random)~\cite{bekker2019beyond}, e l’uso esplicito del propensity score per modellare il meccanismo
+    di etichettatura. A differenza dell’assunzione SCAR, che impone un meccanismo di etichettatura uniforme e indipendente dai 
+    dati, SAR consente alla probabilità di selezione di dipendere dalle variabili osservabili, permettendo una modellazione 
+    esplicita del bias di selezione, risultando adatta a contesti applicativi realistici.
+    
+    \item \textbf{Metodi basati sulla minimizzazione del rischio empirico (ERM)}, che riformulano
+    la funzione di rischio in modo da renderla stimabile a partire da dati PU~\cite{Bekker2020}, introducendo
+    pesi dipendenti dal propensity score. Tali approcci consentono, sotto SCAR o SAR, di
+    apprendere modelli equivalenti a quelli ottenibili con dati completamente etichettati.
+
+    \item \textbf{Approcci avanzati e recenti}, che includono tecniche di ensemble per aumentare
+    la robustezza al rumore, modelli generativi (come GAN) progettati per la modellazione
+    delle distribuzioni~\cite{hou2017generative}, reti neurali profonde, e metodi
+    scalabili per grandi dataset, spesso combinati con funzioni di perdita progettate per
+    migliorare stabilità numerica ed efficienza computazionale.
+\end{itemize}
+Il modello proposto in questo lavoro di tesi è un approccio ibrido avanzato che integra tecniche di Positive and Unlabeled 
+Learning con il paradigma del Federated Learning. Pur basandosi sul principio della minimizzazione del rischio empirico, 
+esso si discosta dai tradizionali approcci ERM per il PU learning presenti in letteratura. In particolare, 
+la minimizzazione del rischio non viene effettuata in un contesto centralizzato, ma all'interno di un framework federato, in cui 
+ciascun client ottimizza localmente una funzione di rischio PU su distribuzioni di dati eterogenee e potenzialmente non IID.
+A differenza dei metodi a due fasi, il modello non richiede l'identificazione esplicita di esempi negativi affidabili, 
+dato che essi vengono generati dal modello stesso dopo il processo di addestramento,
+evitando così l'introduzione di errori irreversibili dovuti a una scarsa separabilità dei dati. Ciò risulta essere un aspetto
+particolarmente critico nei contesti di malware detection, dove le caratteristiche dei campioni positivi e negativi possono essere fortemente sovrapposte.
+Allo stesso tempo, rispetto ai metodi di biased learning, il modello non si basa su assunzioni forti e difficilmente verificabili
+sulla natura del rumore di etichetta, risultando più adatto a contesti reali e distribuiti.
+Il Positve Unlabeled Learning è risultato molto efficace in numerosi ambiti applicativi,
+in particolar modo con l'avvento dei big data.
+In molti scenari odierni, la raccolta di grandi quantità di dati etichettati risulta costosa, laboriosa o addirittura 
+impraticabile, limitando l’applicabilità di tecniche di apprendimento supervisionato tradizionali: è per questo motivo che il PU 
+learning ha trovato ampio riscontro in diversi settori.
+Nella maggior parte dei contesti applicativi, risulta sensato considerare l'etichettatura
+di classe negativa di determinati campioni non come una vera e propria definizione di classe, ma piuttosto come l'assenza di etichettatura positiva,
+da usare come indicatore di incertezza. 
+Il PU Learning consente quindi di modellare in modo realistico il processo di generazione delle etichette, 
+sfruttando grandi insiemi di dati non etichettati e riducendo il bias introdotto da assunzioni supervisionate tradizionali. 
+Tra i principali ambiti di applicazione del PU learning, si possono citare:
+\begin{itemize}
+    \item \textbf{Ambito medico e biologico}, in particolare nelle applicazioni in cui esiste una forte correlazione di tipo causa--effetto tra le caratteristiche osservate e la presenza di una condizione patologica. Un esempio tipico è la diagnosi di malattie rare, dove sono disponibili solo pochi casi confermati, mentre la maggior parte dei dati rimane non etichettata~\cite{8900698}. In tali contesti, le relazioni non osservate non possono essere considerate negative, ma piuttosto sconosciute. Il PU learning consente di sfruttare dati biologici ad alta dimensionalità e fortemente sbilanciati, evitando di penalizzare eccessivamente esempi potenzialmente positivi e favorendo l’individuazione di nuove associazioni biologicamente rilevanti.
+
+    \item \textbf{Sistemi di raccomandazione}, nei quali le interazioni osservate (ad esempio click, acquisti o visualizzazioni) rappresentano segnali positivi espliciti, mentre l’assenza di interazione non implica necessariamente disinteresse. Il PU learning permette di modellare correttamente le preferenze degli utenti a partire da feedback positivi incompleti~\cite{10.1145/3447548.3467234}.
+
+    \item \textbf{Rilevamento di malware e sicurezza informatica}, dove solo una frazione delle attività malevole viene identificata e confermata, mentre la maggior parte dei dati rimane non etichettata. Il paradigma PU è usato in diversi sottodomini della cybersicurezza~\cite{dilworth2024applications} come ad esempio la network security~\cite{prasad2025applications}, la malware detection~\cite{zhang2019optimized} e addirittura la crittografia~\cite{dilworth2024applications}.
+\end{itemize}
+
+\section{Autoencoder Variazionali}
+Nei contesti di apprendimento non supervisionato e semi-supervisionato, come quello della malware detection, risulta fondamentale disporre di modelli in 
+grado di sfruttare efficacemente grandi quantità di dati non etichettati, apprendendo rappresentazioni compatte e informative delle osservazioni. In particolare, la 
+capacità di modellare la distribuzione dei dati e di catturare strutture latenti rilevanti diventa cruciale per migliorare la generalizzazione dei classificatori in 
+presenza di etichette incomplete e rumorose.
+I Variational Autoencoders (VAE) rappresentano un approccio motlo efficace nell'ambito dell'apprendimento non supervisionato orientati allla modellazione di distribuzioni 
+complesse. Introdotti nel 2013~\cite{kingma2013auto}, i VAE affrontano una sfida fondamentale nel machine learning: come eseguire inferenza e apprendimento efficienti in
+modelli probabilistici con variabili latenti continue, in presenza di distribuzioni a posteriori intrattabili e dataset di grandi dimensioni.
+L'idea alla base è quella di costruire un modello che non sappia solo calcolare la probabilità di osservazioni specifiche, 
+ma anche di generare nuovi esempi simili a quelli presenti in un dataset, senza riprodurli esattamente.
+Questo è particolarmente rilevante per applicazioni pratiche come la sintesi di dati e la rappresentazione di informazioni complesse.
+Un autoencoder, inteso nella sua forma più semplice, è una rete neurale progettata per 
+apprendere una rappresentazione latente (o codifica) di un input, ed è composto da due parti principali~\cite{zhai2018autoencoder}: un encoder e un decoder. 
+L'encoder mappa l'input in uno spazio latente di dimensioni ridotte, raccogliendo le caratteristiche più rilevanti, mentre il decoder tenta di ricostruire 
+l'input originale a partire da questa codifica. L'intero modello è addestrato minimizzando l'errore di ricostruzione tra l'input originale e quello generato dal decoder.
+In questo modo la rete neurale impara una rappresentazione compatta e significativa dei dati di input.
+Gli Autoencoder variazionali estendono il concetto di autoencoder introducendo una formulazione probabilistica, sia dello spazio latente che di generazione dei dati.
+\paragraph{Formulazione probabilistica dei Variational Autoencoders}
+I Variational Autoencoders si basano sul formalismo dei modelli generativi con variabili latenti continue.
+Sia $\mathbf{x} \in \mathcal{X}$ una variabile osservata e $\mathbf{z} \in \mathcal{Z}$ una variabile latente continua.
+Il modello generativo assume una distribuzione a priori semplice sullo spazio latente, tipicamente una Gaussiana isotropa:
+\begin{equation}
+p(\mathbf{z}) = \mathcal{N}(\mathbf{z} \mid \mathbf{0}, \mathbf{I}),
+\end{equation}
+e una distribuzione condizionata dei dati dato lo spazio latente:
+\begin{equation}
+p_\theta(\mathbf{x} \mid \mathbf{z}),
+\end{equation}
+parametrizzata da una rete neurale con parametri $\theta$, detta \emph{decoder}.
+
+La distribuzione marginale dei dati è quindi ottenuta integrando la variabile latente:
+\begin{equation}
+p_\theta(\mathbf{x}) = \int p_\theta(\mathbf{x} \mid \mathbf{z}) p(\mathbf{z}) \, d\mathbf{z}.
+\end{equation}
+Tuttavia, tale integrale risulta in generale intrattabile, così come la distribuzione a posteriori $p_\theta(\mathbf{z} \mid \mathbf{x})$.
+
+Per aggirare questa difficoltà, i VAE introducono una distribuzione variazionale $q_\phi(\mathbf{z} \mid \mathbf{x})$, detta \emph{encoder}, che approssima la distribuzione a posteriori vera. 
+Tipicamente si assume:
+\begin{equation}
+q_\phi(\mathbf{z} \mid \mathbf{x}) = \mathcal{N}\left(\mathbf{z} \mid \boldsymbol{\mu}_\phi(\mathbf{x}), \mathrm{diag}(\boldsymbol{\sigma}^2_\phi(\mathbf{x}))\right),
+\end{equation}
+dove $\boldsymbol{\mu}_\phi(\mathbf{x})$ e $\boldsymbol{\sigma}_\phi(\mathbf{x})$ (media e deviazione standard) sono funzioni deterministiche implementate tramite una rete neurale con parametri $\phi$.
+
+L’apprendimento del modello avviene massimizzando una stima inferiore della log-verosimiglianza dei dati, nota come \emph{Evidence Lower Bound} (ELBO)~\cite{kingma2019introduction}:
+\begin{equation}
+\log p_\theta(\mathbf{x}) \geq 
+\mathbb{E}_{\mathbf{z} \sim q_\phi(\mathbf{z} \mid \mathbf{x})}
+\left[ \log p_\theta(\mathbf{x} \mid \mathbf{z}) \right]
+- \mathrm{KL}\left(q_\phi(\mathbf{z} \mid \mathbf{x}) \,\|\, p(\mathbf{z})\right).
+\end{equation}
+
+Il primo termine rappresenta la log-verosimiglianza attesa dei dati (errore di ricostruzione negativo), mentre il secondo è una 
+divergenza di Kullback--Leibler (KL) che regolarizza lo spazio latente, forzando la distribuzione approssimata 
+$q_\phi(\mathbf{z} \mid \mathbf{x})$ a rimanere vicina al prior $p(\mathbf{z})$.
+
+Nel caso di distribuzioni gaussiane, il termine di divergenza KL ammette una forma chiusa:
+\begin{equation}
+\mathrm{KL}\left(q_\phi(\mathbf{z} \mid \mathbf{x}) \,\|\, p(\mathbf{z})\right)
+= -\frac{1}{2} \sum_{i=1}^{d}
+\left(
+1 + \log \sigma_i^2 - \mu_i^2 - \sigma_i^2
+\right),
+\end{equation}
+dove $d$ è la dimensionalità dello spazio latente.
+
+Per rendere l’ottimizzazione differenziabile, i VAE utilizzano il cosiddetto \emph{reparameterization trick}~\cite{kingma2013auto}, che consente di esprimere il campionamento come:
+\begin{equation}
+\mathbf{z} = \boldsymbol{\mu}_\phi(\mathbf{x}) + \boldsymbol{\sigma}_\phi(\mathbf{x}) \odot \boldsymbol{\varepsilon},
+\quad \boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}),
+\end{equation}
+permettendo così la propagazione del gradiente attraverso il processo stocastico.
+
+Grazie a questa formulazione, i Variational Autoencoders combinano inferenza variazionale e reti neurali profonde, 
+consentendo l’apprendimento efficiente di modelli generativi continui e la generazione di nuovi campioni mediante il semplice 
+campionamento dalla distribuzione a priori nello spazio latente.
+
+Nonostante i VAE abbiano dimostrato notevoli capacità nella modellazione di dati complessi,
+un limite evidente riguarda la tendenza del modello a non sfruttare appieno la capacità espressiva dello spazio latente e
+in particolare il problema sorge con le variabili dette "disentangled"~\cite{rodriguez2021disentanglement}. 
+Il concetto di disentanglement si riferisce alla capacità di una rappresentazione di separare e organizzare i diversi fattori
+di variazione presenti nei dati in componenti indipendenti dello spazio latente. Formalmente, una rappresentazione latente $z$ si 
+dice disentangled quando le sue componenti sono statisticamente indipendenti, ossia quando la Total Correlation (o mutua 
+informazione multivariata) è minimizzata \cite{achille2018emergence}: 
+\begin{equation}
+TC(z) = KL(p(z) \| \prod_i p(z_i)) = 0,
+\end{equation}
+dove $p(z_i)$ rappresentano le distribuzioni marginali delle singole componenti.
+In una rappresentazione perfettamente disentangled, ogni dimensione 
+dello spazio latente cattura un singolo fattore di variazione semantico dei dati (ad esempio, in immagini di volti: colore dei capelli, espressione facciale, angolazione, ecc...), 
+rendendo la rappresentazione più interpretabile e facilitando il compito del classificatore finale.
+Una strategia efficace per ottenere un disentanglement efficiente consiste nell'eseguire un'addestramento semi-supervisionato, in cui una parte dei dati di addestramento è 
+etichettata con informazioni aggiuntive riguardanti i fattori di variazione desiderati. In questo modo solo una porzione dello spazio latente viene vincolata a rappresentare 
+le caratteristiche note, mentre il resto dello spazio latente è libero di apprendere rappresentazioni non supervisionate. L'ipotesi alla base di questo approccio è
+descritta in~\cite{rodriguez2021disentanglement}, e nello stesso si espone come la sola disponibilità di etichette parziali non è sufficiente a 
+garantire un'efficace separazione dei fattori di variazione, ma è necessario anche modellare correttamente la dimensione dello spazio latente. Il decoder tende,
+infatti, a ignorare le componenti disentangled se la loro dimensionalità è troppo inferiore rispetto a quella delle componenti non supervisionate.
+Si evince quindi come l'efficacia dell'apprendimento semi-supervisionato è strettamente legata all'aspetto architetturale della rete neruale e dai vincoli imposti
+durante l'ottimizzazione.
+
+Il \emph{Semi-Supervised Disentangled Variational Autoencoder} (SDVAE)~\cite{li2019disentangled} estende il framework dei Variational Autoencoders
+introducendo una struttura latente esplicitamente fattorizzata, progettata per separare fattori di variazione semanticamente 
+interpretabili da fattori residui non interpretabili, 
+consentendo l’integrazione dell’informazione supervisionata senza l’introduzione di un classificatore esplicito.
+In particolare, lo spazio latente viene decomposto in due variabili distinte, $\mathbf{v}$ e $\mathbf{u}$, dove $\mathbf{v}$ rappresenta la variabile
+latente \emph{disentangled}, associata a fattori di variazione noti e semanticamente interpretabili (ad esempio l’informazione di classe),
+mentre $\mathbf{u}$ cattura le restanti variabili latenti \emph{non-disentangled}, responsabili della modellazione delle variazioni non supervisionatee della ricostruzione dei dati.
+Il modello generativo assume una distribuzione a priori fattorizzata
+\begin{equation}
+    p(\mathbf{u}, \mathbf{v}) = p(\mathbf{u})\,p(\mathbf{v}),
+\end{equation}
+e definisce la distribuzione condizionata dei dati osservati come
+\begin{equation}
+    p_\theta(\mathbf{x} \mid \mathbf{u}, \mathbf{v}),
+\end{equation}
+parametrizzata dal decoder della rete neurale.
+L’encoder approssima la distribuzione a posteriori tramite una distribuzione variazionale
+\begin{equation}
+    q_\phi(\mathbf{u}, \mathbf{v} \mid \mathbf{x}),
+\end{equation}
+che viene assunta fattorizzata condizionatamente all’osservazione
+\begin{equation}
+    q_\phi(\mathbf{u}, \mathbf{v} \mid \mathbf{x}) = q_\phi(\mathbf{u} \mid \mathbf{x})\,q_\phi(\mathbf{v} \mid \mathbf{x}).
+\end{equation}
+Tale assunzione riflette l’ipotesi che, dato $\mathbf{x}$, l’informazione interpretabile catturata dalla variabile disentangled $\mathbf{v}$ sia indipendente 
+dalle variazioni residue modellate da $\mathbf{u}$, e consente l’inferenza diretta delle variabili interpretabili anche in assenza di etichette,
+evitando l’uso di un classificatore esplicito $q_\phi(y \mid \mathbf{x})$, che viene tipicamente impiegato 
+nei classici AutoEncoder Varazionali semi-supervisionati~\cite{xu2017variational,kameoka2019acvae}.
+
+L’addestramento del modello, come sempre spiegato in~\cite{li2019disentangled}, si basa su una formulazione variazionale con vincoli, in cui la divergenza di Kullback-Leibler tra la distribuzione variazionale e il 
+prior viene limitata per controllare la capacità informativa dello spazio latente. 
+In questo contesto, l’obiettivo di ottimizzazione privilegia il termine di ricostruzione, mentre la
+regolarizzazione KL agisce come vincolo morbido che favorisce una rappresentazione latente più espressiva.
+Per i campioni etichettati, l’informazione supervisionata viene incorporata imponendo un vincolo di uguaglianza sulla variabile disentangled $v$,
+che ne incoraggia l’allineamento con le etichette osservate. Tale vincolo può essere implementato direttamente tramite un termine di perdita supervisionato 
+oppure reinterpretando l’ ELBO come una funzione di ricompensa in un contesto di \emph{reinforcement learning}. 
+In quest’ultima formulazione, l’encoder $q_\phi(v \mid x)$ agisce come una \emph{policy}, e il segnale supervisionato guida 
+l’aggiornamento dei parametri anche in presenza di un numero limitato di esempi etichettati.
+Un aspetto centrale del modello riguarda la gestione della capacità dello spazio latente: la dimensionalità e 
+il vincolo informativo associati alla variabile non-disentangled $u$ determinano il grado con cui il decoder è incentivato a utilizzare 
+la variabile disentangled $v$ nel processo di ricostruzione. Di conseguenza, la progettazione architetturale e il bilanciamento tra termini di ricostruzione, 
+regolarizzazione e vincoli supervisionati risultano elementi chiave per ottenere una separazione efficace dei fattori di variazione e il corretto funzionamento 
+dello SDVAE.
+
+\section{Generative Adversarial Networks}
+Il problema del disentanglement delle rappresentazioni latenti può essere affrontato non solo attraverso formulazioni variazionali
+basate su vincoli, come nel caso dello SDVAE, ma anche sfruttando meccanismi di apprendimento avversariale. In questo contesto, le dinamiche di competizione tra modelli
+generativi e discriminativi offrono strumenti efficaci per imporre indipendenza tra fattori latenti e informazioni di classe.
+Le Generative Adversarial Networks (GAN) sono stati tra i modelli più influenti nell’ambito del deep learning generativo, note appunto per la loro capacità di generare 
+dati di alta qualità a partire da un apprendimento di tipo avversariale.
+Furono introdotte da Ian Goodfellow nel 2014~\cite{goodfellow2014generative} e si basano su un'architettura composta da due reti neurali in competizione: il generatore e il discriminatore.
+Il concetto alla base è molto semplice ma potente: il generatore cerca di creare dati sintetici che siano indistinguibili dai dati reali, 
+mentre il discriminatore tenta di distinguere tra dati reali e dati generati. Questa dinamica competitiva spinge entrambe le reti a migliorarsi continuamente, portando alla generazione di dati sintetici di alta qualità.
+Spesso le GAN vengono utilizzate non solo per la generazione di dati, ma anche per spingere i modelli a imparare rappresentazioni latenti con proprietà desiderate, come il disentanglement.
+Un esempio rappresentativo  è il lavoro di Zheng e Sun~\cite{zheng2019disentangling}, che propone di separare lo spazio latente di un Variational Autoencoder in 
+componenti rilevanti e irrilevanti rispetto all’etichetta mediante l’uso di encoder distinti e di un apprendimento di tipo avversariale. In tale modello, la 
+componente latente associata all’informazione di classe è vincolata a seguire una distribuzione gaussiana, mentre la componente label-irrelevant viene resa indipendente 
+dalle etichette attraverso l’impiego di un classificatore avversario. Questo risultato è ottenuto andando ad addestrare il classificatore con l'obiettivo di predire le etichette a partire dalla componente non 
+informativa, mentre l'encoder viene addestrato per ingannare il classificatore, creando così una dinamica che favorisce l'indipendenza tra le due componenti latenti.
+L’integrazione di un discriminatore consente, inoltre, di estendere il modello a una formulazione 
+ibrida VAE-GAN~\cite{wang2020data}, migliorando la qualità e la diversità dei campioni generati.
+Questi approcci evidenziano come le tecniche avversariali costituiscano un paradigma generale per il controllo delle proprietà delle rappresentazioni latenti.
+Sempre come spiegato in~\cite{goodfellow2014generative}, l’addestramento di una GAN può essere descritto come un gioco a somma zero tra due giocatori, modellato tramite un problema di 
+ottimizzazione minimax. Il generatore apprende una funzione che mappa un vettore di rumore casuale a uno spazio di dati, mentre il discriminatore stima la probabilità
+che un campione provenga dal dataset reale piuttosto che dallo spazio ottenuto grazie al generatore. L’obiettivo del generatore è massimizzare l’errore del discriminatore, mentre quest’ultimo 
+cerca di minimizzarlo. Idealmente, al termine dell’addestramento, il generatore riesce a catturare la distribuzione dei dati reali in modo tale che il
+discriminatore non sia più in grado di distinguere tra campioni reali e sintetici, producendo una probabilità molto simile per entrambe le classi. 
+L'eleganza del framework, però, non rispecchia la realtà: l’addestramento delle GAN è noto per essere instabile e soggetto a problemi quali il mode collapse, la mancata convergenza e la 
+sensibilità alla scelta degli iperparametri~\cite{creswell2018generative}.
+
+Negli anni successivi alla loro introduzione, sono state proposte numerose varianti delle GAN volte ad affrontare le criticità dell'addestramento e ad ampliarne il campo applicativo.
+Le \textit{Deep Convolutional GAN} (DCGAN)~\cite{radford2015unsupervised} hanno introdotto linee guida architetturali che hanno permesso l'addestramento stabile di reti convoluzionali profonde, 
+sfruttando convoluzioni che portano all'apprendimento di operazioni di downsampling e upsampling, insieme all'uso della batch normalization per stabilizzare il processo.
+Le \textit{Conditional GAN}~\cite{mirza2014conditional} hanno esteso il framework originale introducendo informazioni di classe sia nel generatore che nel discriminatore, consentendo 
+la generazione controllata di campioni con attributi specifici e migliorando la capacità di modellare distribuzioni multimodali.
+Per affrontare il problema dei gradienti evanescenti e dell'instabilità dell'addestramento, le \textit{Wasserstein GAN} (WGAN)~\cite{arjovsky2017wasserstein} hanno proposto una funzione di costo 
+alternativa basata sulla distanza di Wasserstein, che fornisce gradienti più informativi per l'aggiornamento del generatore anche quando il discriminatore è particolarmente efficace.
+Ulteriori architetture, come le \textit{Adversarially Learned Inference} (ALI) e le \textit{Bidirectional GAN} (BiGAN)~\cite{dumoulin2016adversarially, donahue2016adversarial}, hanno introdotto meccanismi di 
+inferenza che permettono di mappare i dati reali nello spazio latente, abilitando applicazioni quali la manipolazione semantica delle immagini e l'apprendimento di rappresentazioni più strutturate.
+Queste innovazioni hanno reso le GAN applicabili con successo a diversi domini, dalla visione artificiale alla generazione di audio, consolidandole come strumento fondamentale nel panorama del deep learning generativo.
+
+Le Generative Adversarial Networks sono state apprezzate in 
+particolare per la possibilità di essere applicate in tanti ambiti diversi. I modelli di machine learning stanno venendo sempre più spesso utilizzati da aziende,
+organizzazioni e istituzioni che gestiscono dati tabellari sensibili, come informazioni finanziarie, sanitarie o personali. Anche in molti contesti di 
+malware detection si ha a che fare con dati tabellari, ad esempio quando si analizzano log di sistema, caratteristiche estratte da file eseguibili o metriche di rete.
+In questi casi si ha a che fare con dati altamente strutturati e la cui condivisione è spesso limitata da vincoli normativi ed etici legati alla protezione della privacy.
+La generazione di dati sintetici può quindi rappresentare una soluzione efficace per consentire l'analisi e la condivisione dei dati senza compromettere 
+la riservatezza delle informazioni originali. Le Generative Adversarial Networks rappresentano un approccio particolarmente promettente, grazie alla loro capacità di apprendere implicitamente 
+la distribuzione di probabilità congiunta dei dati e di generare nuovi campioni realistici a partire da tale distribuzione.
+Tuttavia, l’applicazione delle GAN alla generazione di dati tabellari presenta sfide significativamente diverse rispetto a domini più tradizionali come la visione 
+artificiale o l’elaborazione del linguaggio naturale. Come spiegato in~\cite{xu2018synthesizing}, infatti,i dati tabellari sono caratterizzati dalla presenza di variabili eterogenee, che possono includere 
+attributi continui, categoriali e discreti, spesso con distribuzioni multimodali, fortemente asimmetriche o affette da correlazioni complesse tra le colonne. 
+Inoltre, a differenza delle immagini, i dati tabellari non presentano una struttura spaziale intrinseca che possa essere facilmente sfruttata dalle reti neurali 
+convoluzionali standard. Queste caratteristiche rendono non banale l’addestramento di modelli generativi in grado di produrre campioni sintetici che siano al 
+contempo realistici, coerenti e utili per applicazioni di analisi dei dati.
+Un ulteriore aspetto critico, particolarmente rilevante nei contesti applicativi reali, riguarda la presenza di bias nei dati originali.
+Poiché le GAN apprendono direttamente la distribuzione dei dati di input, esse tendono a replicare e talvolta amplificare eventuali distorsioni statistiche o 
+discriminazioni presenti nel dataset di partenza.Questo fenomeno risulta
+problematico soprattutto quando i dati sintetici vengono impiegati per addestrare modelli decisionali (basti pensare ai problemi di classificazione).
+In questo contesto si inseriscono approcci più recenti come le \textit{Fair GAN}~\cite{xu2018fairgan} per dati tabellari, che estendono il framework adversarial classico 
+introducendo obiettivi aggiuntivi volti a ridurre la dipendenza tra le variabili sensibili e gli attributi target. Modelli come TabFairGAN~\cite{rajabi2022tabfairgan} propongono un
+meccanismo di addestramento che bilancia la qualità dei dati sintetici, la loro utilità per compiti predittivi e il rispetto di vincoli di equità statistica, 
+penalizzando la capacità di un discriminatore ausiliario di inferire informazioni sensibili dai dati generati. 
+
+Negli stessi anni in cui i modelli di machine learning stavano diventando sempre più potenti e diffusi,
+c'è stata anche una grande proliferazione di tecniche di apprendimento automatico distribuito, 
+volte a consentire l'addestramento di modelli su dati provenienti da più fonti o dispositivi.
+Questo processo però risulta essere limitato da vincoli di privacy, larghezza di banda e capacità computazionale, ed è proprio per 
+questo che le GAN si sono rivelate particolarmente adatte a essere integrate in questi contesti.
+In questo contesto l' integrazione dell' apprendimento federato con le GAN~\cite{zhang2023novel} rappresenta una soluzione
+innovativa e promettente in quanto consente di addestrare modelli di machine learning su dati distribuiti senza la necessità di centralizzare i dati stessi
+e mantenendo la privacy dei singoli partecipanti.
+Alcuni lavori recenti hanno mostrato come si possa estendere questo paradigma alle GAN, dando origine a modelli come FedGAN~\cite{rasouli2020fedgan} e FedGAN-ids~\cite{tabassum2022fedgan}, 
+che permettono l’addestramento distribuito di generatori e discriminatori in ambienti federati.
+Tra tutti, FedGAN-ids si è dimostrato particolarmente efficace nei sistemi di rilevamento delle intrusioni,
+un ambito in cui la disponibilità di dati etichettati è spesso limitata e il mantenimento della privacy degli utenti è una preoccupazione critica~\cite{khraisat2019survey}.
+In~\cite{tabassum2022fedgan} si evince come l' uso della GAN consente di generare dati sintetici realistici, che possono tornare utili per bilanciare dataset o
+migliorare la capacità del modello di rilevare attacchi rari o sconosciuti. Allo stesso tempo, l’adozione del FL 
+permette di addestrare il sistema in modo collaborativo su più nodi o domini senza la necessità di 
+condividere dati sensibili, riducendo i rischi di violazioni della privacy.
+\label{sec:stato-arte}

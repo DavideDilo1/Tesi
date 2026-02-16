@@ -4,16 +4,18 @@
 \usepackage[utf8]{inputenc}                     % UTF-8 encoding
 \usepackage[italian]{babel}                     % Package italiano
 
-\usepackage{mathptmx}                           % Font times
+\usepackage{newtxtext}
+\usepackage{newtxmath}                          % Font times
 
 \usepackage{indentfirst}                        % Per indentare il primo paragrafo
 
 \usepackage{lipsum}                             % Lorem ipsum
-
+\usepackage{pdfpages}
 \usepackage{graphicx}                           % Immagini
-\usepackage{subfig}                             % Sotto-immagini
+                           % Sotto-immagini
 \usepackage{float}                              % Per posizionare meglio le immagini
 \usepackage{caption}                            % Didascalie
+\usepackage{subcaption}
 \usepackage[italian]{varioref}                  % Riferimenti completi per le immagini
     
 \usepackage{booktabs}                           % Tabelle
@@ -25,10 +27,10 @@
 \usepackage{listings}                           % Package per i codici
 \usepackage{color}                              % Colori  per i codici
 
-\usepackage{amsmath,amssymb,amsthm}             % Simboli matematici
+\usepackage{amsmath}             % Simboli matematici
 \usepackage{latexsym,eurosym}                   % Altri   simboli
 
-
+\usepackage[italian]{babel}
 \usepackage[autostyle,                          % Necessario per biblatex
             italian=guillemets]{csquotes}
 \usepackage[style=numeric,hyperref,             % Package bibliografia
@@ -57,8 +59,8 @@
 \hypersetup{pageanchor=false}                   % Disattiviamo hyperref
 
 %% Pagina del titolo
-\input{frontespizio}
-
+%\input{frontespizio}
+\includepdf{frontespizio_compilato.pdf}
 
 %% Sommario
 \begin{myabstract2}
@@ -82,8 +84,10 @@
 
 
 %% Capitoli
+
 \include{capitoli/ch1}
-% \include{capitoli/ch2}
+\include{capitoli/ch2}
+\include{capitoli/ch3}
 % ...
 
 

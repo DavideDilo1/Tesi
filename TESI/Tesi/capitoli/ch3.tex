@@ -1,0 +1,563 @@
+\chapter{Valutazione sperimentale}
+In questo capitolo vengono presentati gli esperimenti condotti per valutare le prestazioni del sistema proposto in termini di accuratezza, efficienza e robustezza
+in un contesto reale.
+Dopo aver presentato il dataset, evidenziandone le caratteristiche principali,
+vengono illustrate le metriche di valutazione scelte per misurare l'efficacia del sistema, spiegando il motivo della loro selezione.
+Vengono quindi descritti i risultati sperimentali ottenuti dal sistema proposto, per poi
+effettuatare una comparazione con altri metodi esistenti, mettendo in luce i punti di forza e le eventuali debolezze del sistema.
+Per cocludere, vengono discussi i risultati ottenuti dal sistema sfruttando diverse configurazioni, al fine di mostrare come tutti 
+le componenti del sistema contribuiscano alle prestazioni complessive.
+\label{chap:esperimenti}
+\section{Dataset}
+Il dataset utilizzato per la valutazione sperimentale del sistema proposto è quello messo a disposizione dalla ELSA Cybersecurity 
+Benchmark Platform, nell'ambito della competizione per il rilevamento di malware Android \footnote{https://github.com/pralab/elsa-cybersecurity}. I campioni sono estratti dal repository
+AndroZoo, una delle più ampie collezioni pubbliche di applicazioni Android, che raccoglie milioni di APK provenienti da diverse 
+fonti ufficiali e non ufficiali.
+Ad ogni applicazione è associata a un'etichetta binaria, ottenuta a partire dai report di scansione forniti da VirusTotal. 
+In particolare, un'applicazione viene etichettata come benigna se non presenta alcuna rilevazione da parte dei motori antivirus
+disponibili, mentre viene considerata maligna se rilevata da almeno dieci motori e se può essere associata in modo univoco a una famiglia di malware tramite lo 
+strumento \emph{avclass}. I campioni caratterizzati da un numero di rilevazioni compreso tra uno e nove, oppure da evidenze 
+ambigue, vengono esclusi al fine di ridurre l'impatto di falsi positivi.
+Oltre agli hash crittografici e ai metadati temporali delle applicazioni, il dataset fornisce un insieme di caratteristiche
+statiche estratte secondo il noto schema DREBIN~\cite{arp2014drebin}, che include informazioni relative ai permessi richiesti e utilizzati, alle 
+chiamate API sensibili, ai componenti dell'applicazione e agli indirizzi di rete. Tale rappresentazione consente di condurre 
+esperimenti riproducibili e comparabili con numerosi lavori presenti in letteratura, rendendo il dataset particolarmente 
+adatto alla valutazione di sistemi di rilevamento del malware Android in scenari realistici.
+Il dataset mantiene uno sbilanciamento controllato pari a 9:1 tra campioni benigni e malevoli. Per l’analisi sperimentale si è 
+fatto riferimento ai training e test set forniti dagli organizzatori del Track 3, "\emph{Temporal Robustness to Data Drift}", 
+che consentono di valutare il comportamento del sistema in presenza di variazioni temporali nella distribuzione dei dati. 
+Complessivamente, il dataset comprende 137.500 applicazioni Android, di cui 123.750 benigne e 13.750 malevole, raccolte in un 
+arco temporale che va da gennaio 2017 a giugno 2022.
+Le applicazioni sono rappresentate tramite feature statiche estratte secondo il modello DREBIN, che produce vettori di 
+caratteristiche ad alta dimensionalità e di tipo sparso. Sebbene questa rappresentazione sia efficace per catturare il comportamento delle
+applicazioni, la presenza di un elevato numero di feature ridondanti o irrilevanti può influire negativamente sulle prestazioni
+dei modelli di machine learning impiegati per il rilevamento del malware.
+Per questo motivo, è stata applicata una fase di selezione delle feature finalizzata a ridurre la dimensionalità del
+lo spazio di rappresentazione senza compromettere le prestazioni del modello.
+\paragraph{Estrazione e Rappresentazione delle Caratteristiche}
+
+Le feature statiche fornite dal dataset ELSA sono organizzate in file JSON, uno per ciascuna applicazione, 
+identificati tramite l'hash crittografico SHA-256 dell'APK corrispondente. Ogni file contiene un dizionario strutturato 
+in cui le chiavi rappresentano categorie di feature derivate dall'analisi statica dell'applicazione, mentre i 
+valori associati consistono in liste di elementi specifici appartenenti a ciascuna categoria.
+
+Il processo di estrazione delle caratteristiche si articola in due fasi principali. Nella prima fase, viene condotta 
+una scansione completa di tutti i file JSON disponibili per identificare l'insieme delle categorie presenti nel dataset. 
+Questa operazione produce una lista di categorie comuni a tutti i campioni, che tipicamente include elementi quali 
+\emph{permissions} (permessi dichiarati nell' Android Manifest), \emph{api\_calls} (chiamate a metodi sensibili delle API Android), 
+\emph{intents} (messaggi asincroni che consentono alle componenti dell'applicazione di richiedere funzionalità da altre componenti Android), \emph{providers} (content provider dichiarati), 
+\emph{services} (servizi in background), \emph{activities} (componenti dell'interfaccia utente), \emph{receivers} 
+(broadcast receiver), \emph{urls} (indirizzi di rete estratti dal codice), e altre feature rilevanti per l'analisi 
+di sicurezza delle applicazioni Android.
+
+Nella seconda fase, per ciascuna categoria identificata, viene estratto l'insieme completo di valori distinti osservati 
+nell'intero corpus di applicazioni. Ad esempio, per la categoria \emph{permissions}, si ottiene l'elenco di tutti i 
+permessi Android utilizzati da almeno un'applicazione nel dataset (es. \emph{INTERNET}, \emph{SEND\_SMS}, 
+\emph{ACCESS\_FINE\_LOCATION}). Analogamente, per la categoria \emph{api\_calls}, si raccolgono tutte le chiamate 
+API distinte rilevate attraverso l'analisi statica del codice. Questo processo genera un dizionario globale che associa 
+a ogni categoria l'insieme esaustivo delle caratteristiche osservate, fornendo così il vocabolario completo utilizzabile 
+per la rappresentazione vettoriale delle applicazioni.
+La rappresentazione finale di ciascun campione viene ottenuta mediante un vettore binario in cui ogni dimensione 
+corrisponde a una specifica caratteristica appartenente a una determinata categoria. Le caratteristiche vengono 
+identificate concatenando il nome della categoria con il nome della caratteristica stessa, nella forma 
+\emph{categoria-feature} (es. \emph{permissions-INTERNET}, \emph{api\_calls-sendTextMessage}). 
+Il valore assegnato a ciascuna dimensione è 1 se la caratteristica è presente nell'applicazione, 0 altrimenti. 
+Questa rappresentazione produce vettori di dimensionalità estremamente elevata, potenzialmente nell'ordine
+delle centinaia di migliaia di elementi, corrispondenti al numero totale di caratteristiche distinte osservate nel dataset. 
+Tale rappresentazione, per quanto onerosa in termini di risorse computazionali, cattura in modo dettagliato il comportamento e la configurazione delle applicazioni, 
+risultando particolarmente efficace quando si impiegano tecniche di feature selection per identificare gli 
+indicatori più discriminanti tra applicazioni benigne e maligne.
+
+Oltre al vettore di caratteristiche binarie, la rappresentazione include i metadati essenziali di ciascun campione, tra cui
+l'hash crittografico utilizzato come identificatore univoco, il timestamp di acquisizione 
+dell'applicazione e l'etichetta binaria che indica 
+se il campione è benigno o maligno. Tale struttura dati standardizzata facilita l'addestramento e la valutazione di 
+modelli di machine learning, garantendo al contempo la riproducibilità degli esperimenti e la possibilità di confronto 
+con approcci proposti in letteratura.
+
+\paragraph{Selezione delle Caratteristiche tramite Information Gain}
+L'elevata dimensionalità della rappresentazione binaria completa rende 
+necessaria l'applicazione di una tecnica di feature selection al fine di ridurre la complessità del modello e migliorare 
+l'efficienza computazionale. A tale scopo, viene adottata la metrica di Information Gain (IG)~\cite{lee2006information}, ampiamente utilizzata in 
+letteratura per la selezione di attributi rilevanti in problemi di classificazione.
+L’Information Gain misura quanto la conoscenza della presenza o assenza di una specifica caratteristica contribuisca a ridurre l’incertezza sulla classe dell’applicazione (benigna o maligna). In altre parole, una caratteristica presenta un valore di IG elevato se la sua distribuzione differisce significativamente tra le due classi, risultando quindi particolarmente informativa ai fini della discriminazione.
+Il calcolo dell’IG viene effettuato utilizzando esclusivamente i campioni appartenenti al primo periodo temporale del training set, al fine di evitare possibili bias introdotti dall’evoluzione temporale del malware. Per ciascuna caratteristica estratta dalle diverse categorie (ad esempio permessi, chiamate API o componenti dell’applicazione), vengono conteggiate le occorrenze complessive e le occorrenze all’interno di ciascuna classe, consentendo così di stimare le distribuzioni di probabilità necessarie al calcolo della metrica.
+
+Una volta calcolato lo score di Information Gain per tutte le caratteristiche disponibili, queste vengono ordinate in ordine decrescente di rilevanza informativa. Viene quindi selezionato un sottoinsieme delle $k = 500$ caratteristiche più informative, che costituisce la rappresentazione finale utilizzata negli esperimenti. Ogni applicazione è dunque descritta tramite un vettore binario compatto di 500 dimensioni, in grado di preservare la maggior parte dell’informazione discriminativa riducendo al contempo il costo computazionale nelle fasi di addestramento e valutazione del modello.
+
+\section{Risultati sperimentali}
+Sono state condotte diverse tipologie di esperimenti per valutare le prestazioni del sistema proposto. Inizialmente
+sono state analizzate le prestazioni del modello in termini di accuratezza, precision, recall e F1-score, valutando come queste metriche evolvano nel tempo in presenza di variazioni nella distribuzione dei dati e di etichette mancanti,
+andando ad analizzare anche l'impatto della procedura di calibrazione delle probabilità sulla capacità discriminativa del modello.
+Il modello proposto è stato poi confrontato con altri approcci esistenti in letteratura per valutare
+la sua efficacia in scenari reali. Successivamente, ulteriori esperimenti sono stati condotti per analizzare l'impatto 
+che le varie componenti del sistema hanno sulle prestazioni complessive.
+
+\subsection{Applicazione del Positive and Unlabeled Learning e metriche di valutazione utilizzate}
+In questo lavoro di tesi l'addestramento del modello è stato pensato per riflettere uno scenario realistico in cui
+le etichette dei dati sono disponibili solo parzialmente, adottando il paradigma di PU Learning. Nel contesto considerato,
+i dati sono organizzati secondo finestre temporali scorrevoli, ciascuna composta da un periodo di addestramento di 6 mesi seguita
+da un periodo di test di 2 mesi. Questa suddivisione permette di simulare uno scenario reale, in cui il modello è addestrato
+su dati storici e successivamente valutato su dati più recenti.
+All'interno delle finestre di addestramento, solo una frazione dei campioni maligni è etichettata come tale, mentre tutti i campioni benigni e la restante parte dei malware 
+sono considerati non etichettati. In particolare, una percentuale controllata di etichette positive viene forzatamente
+rimossa, in modo da simulare la tipica incompletezza dei dataset reali data la presenza di positivi non etichettati.
+Implementando questo meccanismo il modello lavora in uno scenario di PU Learning realistico, in cui deve imparare a distinguere tra campioni benigni e maligni nonostante la presenza di etichette mancanti.
+L'addestramento è condotto, inoltre, in un contesto di apprendimento federato, in cui il dataset di ciascuna finestra viene suddiviso tra più client, 
+ciascuno dei quali esegue localmente la fase di training. Le etichette vengono inoltre trasformate in forma fuzzy prima 
+dell'addestramento, al fine di attenuare l'impatto del rumore introdotto dalla conversione parziale delle etichette positive e migliorare la stabilità del processo di ottimizzazione.
+
+Le prestazioni del modello sono state valutate nel tempo mediante un insieme di metriche comunemente utilizzate nel contesto 
+della classificazione binaria e del rilevamento malware, al fine di fornire una valutazione completa ed affidabile del 
+comportamento del classificatore in presenza di dati sbilanciati e di variazioni temporali nella distribuzione dei campioni.
+Gli esperimenti sono stati valutati mediante le seguenti metriche:
+
+\begin{enumerate}
+    \item \textbf{Precision}: misura la proporzione di campioni
+    effettivamente malevoli tra tutti quelli classificati come tali dal modello:
+    \begin{equation}
+        \text{Precision} = \frac{TP}{TP + FP}
+        \label{eq:precision}
+    \end{equation}
+
+    \item \textbf{Recall}: misura la capacità del modello di individuare i
+    campioni realmente malevoli rispetto al totale delle applicazioni
+    effettivamente malevole:
+    \begin{equation}
+        \text{Recall} = \frac{TP}{TP + FN}
+        \label{eq:recall}
+    \end{equation}
+
+    \item \textbf{Accuracy}: misura la proporzione delle
+    predizioni corrette rispetto al totale delle predizioni effettuate:
+    \begin{equation}
+        \text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN}
+        \label{eq:accuracy}
+    \end{equation}
+
+    \item \textbf{F1-score}: definito come la media armonica tra precision e recall,
+    risulta particolarmente utile in presenza di classi sbilanciate:
+    \begin{equation}
+        \text{F1-score} = 2 \cdot
+        \frac{\text{Precision} \cdot \text{Recall}}
+        {\text{Precision} + \text{Recall}}
+        \label{eq:f1}
+    \end{equation}
+
+    \item \textbf{Specificity}: metrica che misura la capacità del modello di
+    identificare correttamente le applicazioni benigne, ed è definita come
+    il rapporto tra il numero di veri negativi e il totale dei campioni
+    appartenenti alla classe negativa:
+    \begin{equation}
+        \text{Specificity} = \frac{TN}{TN + FP}
+        \label{eq:specificity}
+    \end{equation}
+    
+    \item \textbf{Area Under Time (AUT)}: definita come l'area
+    normalizzata sotto la curva degli F1-score calcolati nei vari step temporali
+    consecutivi~\cite{pendlebury2019tesseract} ed è definita come:
+    \begin{equation}
+        \text{AUT} =
+        \frac{1}{T - 1}
+        \sum_{t=1}^{T-1}
+        \frac{\text{F1}_{t} + \text{F1}_{t+1}}{2}
+        \label{eq:aut}
+    \end{equation}
+\end{enumerate}
+
+\subsection{Setup sperimentale del modello proposto}
+Prima di analizzare in dettaglio le prestazioni ottenute dal sistema, è opportuno
+descrivere il contesto sperimentale di riferimento e le principali scelte
+adottate negli esperimenti. Salvo diversa indicazione, tutti i
+risultati riportati nelle sezioni successive fanno riferimento a una
+configurazione di base comune, progettata per riflettere uno scenario realistico
+di apprendimento federato in presenza di etichette parziali.
+In particolare, il setup sperimentale di default è definito dai seguenti
+parametri:
+
+\begin{itemize}
+    \item \textbf{Scenario PU Learning}: il $50\%$ dei campioni appartenenti alla
+    classe positiva viene trattato come \emph{positive unlabeled}, simulando la
+    presenza di malware non etichettato nei dati di addestramento. Il dataset utilizzato dal modello proposto comprende quindi
+    solo 6875 malware etichettati, che corrisponde al $5\%$ del totale dei campioni etichettati, mentre il restante $95\%$ dei dati
+    viene considerato non etichettato;
+
+    \item \textbf{Apprendimento Federato}: il processo di apprendimento federato
+    coinvolge $5$ client, ciascuno dei quali addestra localmente il modello sui
+    dati appartenenti alla finestra temporale considerata. L’addestramento avviene
+    per $7$ round federati, al termine di ciascuno dei quali i parametri locali
+    vengono aggregati mediante \emph{Federated Averaging}. In ogni round, ciascun
+    client esegue $5$ epoche di addestramento locale utilizzando una batch size
+    pari a $64$ campioni per tutte le componenti del modello;
+
+    \item \textbf{Strategia Mixup}: la procedura di data augmentation tramite Mixup
+    è applicata nello spazio latente con $k=100$ campioni generati per client e
+    parametro $\alpha = 0.2$.
+
+    \item \textbf{Funzione di loss dello SDVAE}: l’autoencoder variazionale è
+    addestrato minimizzando una loss di classificazione supervisionata calcolata sullo spazio
+    latente discriminativo $z_v$ implementata mediante una
+    \emph{Focal Loss} con parametro $\gamma = 2.0$, al fine di mitigare
+    lo sbilanciamento tra le classi e gestire etichette fuzzy;
+
+\end{itemize}
+
+Questa configurazione costituisce il riferimento per tutte le analisi
+sperimentali presentate nel seguito del capitolo, salvo nei casi in cui venga
+esplicitamente indicata una variazione di uno o più parametri al fine di
+valutarne l'impatto sulle prestazioni complessive del sistema.
+
+\subsection{Valutazioni del modello proposto}
+In questa sezione vengono presentati i risultati sperimentali ottenuti dal
+modello proposto, analizzando in dettaglio come si comporta nel contesto semi-supervisionato del PU Learning,
+valutando le capacità di classificazione del modello, osservando come il contributo delle singole componenti 
+ne migliori la capacità discriminativa. I risultati ottenuti sono riportati nella Figura \ref{fig:prestmiomodello}, nella quale 
+si mostrano le prestazioni del modello in termini di F1-score, precision, recall, accuracy e specificity
+nel corso delle diverse finestre temporali considerate. Dall'analisi dei risultati emerge come 
+il modello proposto sia in grado di mantenere prestazioni elevate nel tempo, nonostante le variazioni nella distribuzione dei dati e la presenza di etichette mancanti.
+In particolare, a meno di qualche eccezione, l'F1-score si mantiene sopra la soglia di .85, indicando un buon equilibrio tra precision e recall.
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=1\textwidth]{images/Prestazioni MIO MODELLO.png}
+    \caption{Prestazioni del modello proposto, misurate in termini di F1-score, precision, recall, accuracy e specificity, addestrato e valutato sul dataset ELSA. 
+    Una finestra temporale è formata da 6 mesi di addestramento, dove il $50\%$ dei campioni positivi è trattato come non etichettato, e 2 mesi di test.
+    In particolare si osservano un F1-score medio di .94, una precision media di .95 e una recall media di .93. 
+    Ogni punto rappresenta il valore della relativa metrica sulla finestra temporale di riferimento.
+    }
+    \label{fig:prestmiomodello}
+\end{figure}
+La capacità del modello di identificare correttamente i campioni maligni è evidenziata dalla precision media del .95, che 
+indica che la maggior parte delle applicazioni classificate come malevole sono effettivamente tali. 
+Allo stesso modo, la recall media del .93 dimostra che il modello riesce a individuare una percentuale significativa di malware 
+presenti nel dataset. Queste prestazioni sono state raggiunte grazie al processo di ricalibrazione delle probabilità fornite dal 
+classificatore finale, adattando la soglia decisionale alla distribuzione delle classi, che risulta sbilanciata.
+Al fine di valutare l'effettivo impatto di questa procedura, in Figura \ref{fig:prestnocalib_clf} vengono riportate le prestazioni del classificatore senza ricalibrazione.
+Si nota come in termini di Accuracy e Specificity le prestazioni siano simili, mentre in termini di F1-score, precision e recall 
+si osserva un calo significativo, con un F1-score medio di .76, una precision media di .92 e una recall media di .7, suggerendo
+che il modello tende a classificare un numero maggiore di campioni come benigni, a scapito della capacità di identificare correttamente i malware,
+a causa del bias introdotto dal paradigma di PU Learning.
+
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=1\textwidth]{images/Prestazioni clf semplice no calib.png}
+    \caption{Prestazioni del classificatore senza ricalibrazione, misurate in termini di F1-score, precision, recall, accuracy e specificity, addestrato e valutato sul dataset ELSA. 
+    Una finestra temporale è formata da 6 mesi di addestramento, dove il $50\%$ dei campioni positivi è trattato come non etichettato, e 2 mesi di test.
+    In particolare si osservano un F1-score medio di .76, una precision media di .92 e una recall media di .7. 
+    Ogni punto rappresenta il valore della relativa metrica sulla finestra temporale di riferimento.
+    }
+    \label{fig:prestnocalib_clf}
+\end{figure}
+
+Un ulteriore termine di valutazione del processo di ricalibrazione
+è illustrato in Figura \ref{fig:distribuzioni_calib_vs_nocalib}, dove si osserva come l'adozione di
+una soglia ottimizzata migliori la separazione tra classi rispetto all'approccio standard.
+In particolare, l'utilizzo di un set di validazione sintetico per la stima dei parametri di calibrazione, generato in seguito
+all'addestramento della componente generativa, ha permesso di ottenere un incremento significativo delle prestazioni 
+complessive del modello.
+
+\begin{figure}[t!]
+    \centering
+
+    \begin{subfigure}{\linewidth}
+        \centering
+        \includegraphics[width=0.8\linewidth]{images/Distribuzione predizioni solo clf.png}
+        \caption{Distribuzione delle predizioni del classificatore finale prima della calibrazione}
+        \label{fig:distribuzione_predizioni_clf_nocalib}
+    \end{subfigure}
+
+    \vspace{0.5cm}
+
+    \begin{subfigure}{\linewidth}
+        \centering
+        \includegraphics[width=0.8\linewidth]{images/Distribuzione predizioni modello finale.png}
+        \caption{Distribuzione delle predizioni del classificatore finale dopo la calibrazione}
+        \label{fig:distribuzione_predizioni_modello_finale}
+    \end{subfigure}
+
+    \caption{Esempio di distribuzione delle predizioni del classificatore finale prima e dopo la calibrazione sulla stessa
+    finestra temporale di test.
+    Sebbene il piano di decisione rimanga formalmente invariato,
+    la trasformazione di shift nello spazio dei log-odds equivale a una traslazione del confine
+    decisionale del classificatore, consentendo una correzione del bias introdotto dal paradigma
+    Positive and Unlabeled Learning senza modificare i parametri del modello.}
+
+    \label{fig:distribuzioni_calib_vs_nocalib}
+\end{figure}
+
+\subsection{Confronti con sistemi allo stato dell'arte}
+In questa sezione vengono confrontate le prestazioni del modello proposto con diversi approcci di riferimento presenti in 
+letteratura e con alcune varianti baseline implementate nel corso di questo lavoro di tesi.
+L'obiettivo è valutare l'efficacia del sistema in scenari realistici di rilevamento del malware Android caratterizzati da 
+etichette incomplete e distribuzioni sbilanciate.
+I metodi selezionati coprono sia approcci supervisionati tradizionali sia soluzioni avanzate basate su apprendimento semi-supervisionato, modelli generativi e difese robuste.
+Per ciascun metodo viene riportato l'AUT, al fine di garantire un confronto uniforme in termini di capacità 
+discriminativa.
+
+\begin{itemize}
+
+    \item \textbf{MLP Supervisionato (All Labels Available).}
+    Semplice classificatore basato su Multi-Layer Perceptron addestrato in modo completamente supervisionato per 
+    il rilevamento del malware Android, utilizzando l'etichettatura completa del dataset. Il modello apprende 
+    a discriminare tra campioni benigni e maligni sfruttando tutte le informazioni disponibili, assumendo che 
+    le etichette siano affidabili e complete.
+    Questo modello rappresenta una upper bound diretto per valutare l'impatto della formulazione PU Learning e della 
+    procedura di calibrazione proposta ed è l'architettura usata come classificatore di base in tutti i confronti per 
+    consentire un confronto equo.
+
+    \item \textbf{MLP in contesto Positive \& Unlabeled (Deep Drebin Classifier)}.
+    
+    Semplice classificatore basato su Multi-Layer Perceptron addestrato in uno scenario PU, in cui solo una parte dei campioni maligni è etichettata.
+    Il confronto con questa configurazione consente di valutare la capacità discriminativa di un classificatore che si addestra
+    direttamente in un contesto di PU Learning senza l'adozione di componenti aggiuntive come modelli generativi o procedure di calibrazione, 
+    evidenziando l'effetto del bias introdotto dalle etichette mancanti e la necessità di strategie specifiche per gestirlo efficacemente.
+
+    \item \textbf{ADAPT}~\cite{alam2025adapt}.
+    Metodo semi-supervisionato per il rilevamento del malware Android basato su feature statiche, progettato per operare
+    in modo efficace in scenari affetti da concept drift.
+    ADAPT sfrutta una strategia di pseudo-labeling adattivo, selezionando dinamicamente campioni non etichettati con alta 
+    confidenza e riaddestrando periodicamente il modello per mantenerne l'accuratezza elevata nel tempo.
+    Il confronto con ADAPT è particolarmente rilevante poiché entrambi i sistemi sono progettati per operare in presenza 
+    di etichette incomplete, sebbene sotto ipotesi differenti. ADAPT assume la disponibilità iniziale di un insieme 
+    etichettato affidabile e sfrutta i dati non etichettati per adattarsi al concept drift tramite pseudo-etichette. 
+    Il sistema proposto, invece, nasce nel contesto del Positive \& Unlabeled Learning, in cui l'assenza di etichetta 
+    non implica benignità e introduce una distorsione statistica strutturale. 
+
+    Il confronto consente quindi di valutare se una formulazione esplicita del problema in chiave PU, 
+    con modellazione della distribuzione dei positivi non osservati, possa risultare competitiva o più robusta 
+    rispetto a una strategia di auto-apprendimento basata su pseudo-labeling, potenzialmente soggetta a fenomeni 
+    di propagazione dell'errore in presenza di predizioni inizialmente scorrette.
+
+    \item \textbf{Disentangling VAE}~\cite{zheng2019disentangling}.  
+    Approccio che combina un Variational Autoencoder, che mira a separare nello spazio 
+    latente le componenti rilevanti per la classificazione da quelle irrilevanti, con un classificatore MLP
+    sfruttando un approccio di disentangling.
+    Questo metodo è affine al sistema proposto per l'uso di modelli generativi, ma opera
+    senza gestione esplicita di etichette mancanti.
+    Questo schema consente di ottenere rappresentazioni strutturate e robuste, mostrando benefici sia in termini di 
+    generalizzazione sia di resistenza a perturbazioni avversarie.
+    L'approccio risulta affine ai metodi che impiegano modelli generativi per supportare il processo di
+    classificazione, come anche il metodo proposto,
+    in quanto utilizza la capacità del VAE di modellare la distribuzione dei dati. Tuttavia, a differenza del sistema 
+    proposto in questo lavoro, non affronta esplicitamente il problema delle etichette mancanti né fa uso di un 
+    paradigma di apprendimento semi-supervisionato strutturato, limitandosi a un contesto supervisionato standard.
+
+    \item \textbf{RAMDA}~\cite{li2021robust}.
+    Sistema di rilevamento del malware Android progettato per resistere a esempi avversari, 
+    basato sulla collaborazione di un Variational Autoencoder e di un 
+    classificatore discriminativo MLP. In particolare, il modello utilizza un VAE con 
+    loss function modificata per apprendere rappresentazioni latenti disentangled, 
+    massimizzando la distanza inter-classe e riducendo la varianza intra-classe. 
+    Il VAE agisce sia come estrattore di feature sia come meccanismo di rilevamento 
+    basato sull'errore di ricostruzione, mentre l'MLP opera come classificatore binario 
+    tradizionale. La decisione finale deriva dalla combinazione delle due componenti, 
+    migliorando la robustezza rispetto a perturbazioni avversarie.
+
+    Il confronto con RAMDA è particolarmente significativo poiché entrambi i sistemi 
+    integrano componenti simili per il processo decisionale. Tuttavia, 
+    RAMDA è esplicitamente progettato per contrastare attacchi avversari in contesto 
+    supervisionato, mentre il modello proposto affronta il problema strutturale delle 
+    etichette incomplete in regime PU Learning. Il confronto consente quindi di valutare 
+    se l'integrazione di una componente generativa finalizzata alla modellazione dei 
+    positivi non osservati possa fornire benefici comparabili o superiori rispetto a una 
+    strategia orientata principalmente alla robustezza avversaria.
+
+    \item \textbf{PU Malware Detection}~\cite{zhang2019optimized}.  
+    Approccio di malware detection basato esplicitamente su Positive \& Unlabeled Learning.
+    Il metodo introduce una strategia di ottimizzazione mirata a ridurre il bias indotto dagli esempi non etichettati, 
+    migliorando la stima del rischio di classificazione.
+    Il confronto è significativo in quanto rappresenta uno dei primi tentativi sistematici di applicare il paradigma 
+    PU al malware detection, sebbene non faccia uso di modelli generativi né di tecniche di calibrazione delle probabilità.
+    
+    \item \textbf{P3MIX Classifier (P3MIX)}~\cite{li2022your}.  
+    Classificatore semi-supervisionato basato su tecniche di MixUp probabilistico, progettato per sfruttare efficacemente 
+    campioni etichettati e non etichettati attraverso una combinazione ponderata delle loro distribuzioni.
+    A differenza degli approcci PU tradizionali, P3MIX non richiede una separazione 
+    esplicita tra positivi noti e campioni non etichettati, ma tratta questi ultimi come 
+    parte integrante del processo di interpolazione probabilistica. Il confronto con 
+    P3MIX risulta quindi rilevante poiché entrambi i metodi operano in contesti 
+    semi-supervisionati con etichettatura incompleta, ma adottano strategie 
+    concettualmente differenti: P3MIX interviene a livello di regolarizzazione del 
+    confine decisionale tramite interpolazione dei dati, mentre il sistema proposto 
+    modella esplicitamente il bias indotto dall'osservazione parziale dei positivi 
+    attraverso una formulazione in chiave Positive \& Unlabeled Learning. 
+    Il confronto consente di valutare l'efficacia del sistema proposto rispetto a strategie semi-supervisionate avanzate 
+    che non adottano una formulazione PU esplicita né una calibrazione dedicata.
+
+    \item \textbf{Modello Proposto}.  
+    Sistema completo sviluppato in questo lavoro, che integra una componente generativa per la stima della distribuzione dei dati, un classificatore finale e una procedura di ricalibrazione delle probabilità adattata allo scenario PU.
+    Questo modello rappresenta il riferimento principale per il confronto sperimentale.
+
+    \item \textbf{Active Learning per Malware Detection}~\cite{manca2025comparative}.
+    Studio di strategie di active learning applicate al rilevamento del malware Android in presenza di concept drift temporale anch'esso
+    effettuato utilizzando il dataset ELSA.
+    L'approccio mira a ridurre il costo di annotazione selezionando iterativamente i campioni più informativi da etichettare, 
+    mantenendo prestazioni comparabili a modelli completamente supervisionati.
+    Sebbene operi in uno scenario diverso rispetto al PU Learning, 
+    il confronto è coerente poiché affronta il problema della scarsità di etichette in contesti realistici.
+
+\end{itemize}
+I risultati del confronto del modello proposto con tutti gli altri metodi è riportato in Figura \ref{fig:confronti}.
+In prima analisi, si osserva come i metodi che ottengono un AUT più basso siano ADAPT e Deep Drebin Classifier, che ottengono
+un punteggio simile. Per quanto riguarda Deep Drebin Classifier, si tratta di un semplice MLP addestrato in un contesto PU e di conseguenza
+questo risultato risulta prevedibile, evidenziando come l'adozione di un approccio di PU Learning standard senza componenti aggiuntive non sia sufficiente per garantire prestazioni elevate in scenari realistici di malware detection.
+Per quanto riguarda ADAPT, sebbene si tratti di un metodo progettato per operare in presenza di etichette incomplete, la sua strategia di pseudo-labeling adattivo sembra essere meno efficace,
+probabilmente a causa del fatto che tale metodo assume la disponibilità iniziale di un insieme etichettato affidabile,
+mentre in questo contesto operativo la maggior parte dei positivi non è etichettata, non riuscendo 
+a gestire in modo efficente il bias introdotto dal paradigma PU Learning.
+
+A seguire, si nota come i metodi PU Malware Detection, RAMDA e P3MIX ottengano risultati più elevati e vicini tra loro, 
+con P3MIX che si distingue per un AUT particolarmente elevato, superando gli altri approcci considerati fino ad ora. 
+L'efficacia di P3MIX è dovuta alla sua strategia di data augmentation basata su MixUp, 
+che consente di migliorare la generalizzazione del modello e di mitigare l'impatto delle etichette mancanti, 
+affrontando il problema in chiave PU. Per quanto riguarda PU Malware Detection, sebbene sia progettato per operare in un
+contesto PU, la mancanza di una componente generativa dedicata alla modellazione dei positivi non osservati e di una procedura di calibrazione delle probabilità sembra limitare le sue prestazioni rispetto a P3MIX e al modello presentato in questo lavoro.
+
+Per ultimo si osserva come Disentangling VAE ottenga un AUT piuttosto elevato, superando i metodi precedenti.
+Ciononostante, non riesce a raggiungere le prestazioni del modello proposto, probabilmente a causa della mancanza di una gestione 
+esplicita delle etichette mancanti dovuta al paradigma PU Learning, che rappresenta un aspetto cruciale in questo contesto
+operativo.
+
+Infine, si osserva come il sistema sviluppato in questo lavoro di tesi superi gli altri approcci in termini di AUT, e sia
+secondo, in termini di accuracy, solo a P3MIX.
+Tale risultato è coerente con la diversa natura delle metriche considerate: l'accuracy, infatti, è fortemente influenzata 
+dalla classe maggioritaria e può risultare elevata anche in presenza di una capacità limitata di individuare correttamente la 
+classe positiva. Al contrario, la metrica AUT, così come l'F1-score, fornisce una valutazione più bilanciata delle prestazioni del
+modello, risultando particolarmente indicata nel contesto del Positive-Unlabeled learning.
+In questo senso, il modello proposto dimostra una migliore capacità di discriminazione complessiva e una maggiore efficacia nell'
+individuazione dei campioni positivi, pur a fronte di una accuracy leggermente inferiore rispetto a P3MIX.
+Inoltre, come discusso nell'articolo di riferimento, P3MIX introduce una procedura di data augmentation basata sulla generazione 
+di campioni sintetici mediante heuristic mixup e su un riaddestramento iterativo del modello. Questo approccio, sebbene 
+efficace nel migliorare l'accuracy, può indurre una maggiore specializzazione del classificatore sui dati di training, 
+privilegiando decision boundary più conservative e penalizzando la capacità di generalizzazione, con un impatto sulle 
+metriche più sensibili all'equilibrio tra precision e recall.
+\begin{figure}[t!]
+    \centering
+
+    \begin{subfigure}{0.61\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/Confronti AUT.png}
+        \caption{Confronto con metodi di riferimento in letteratura in termini di AUT.}
+        \label{fig:confronti_AUT}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.61\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/Confronti Accuracies.png}
+        \caption{Confronto con metodi di riferimento in letteratura in termini di accuracy.}
+        \label{fig:confronti_accuracies}
+    \end{subfigure}
+
+    \caption{Confronto delle prestazioni del modello proposto con altri metodi di riferimento in letteratura, valutati in un contesto di Positive-Unlabeled Learning
+    sul dataset ELSA, misurate in termini di AUT e accuracy.
+    Per ogni metodo è riportato il valore dell'AUT e dell'accuracy media calcolati sui diversi step temporali considerati, evidenziando come il modello proposto ottenga un AUT superiore rispetto a tutti gli altri approcci,
+    e un'accuracy leggermente inferiore rispetto a P3MIX, ma con una capacità di discriminazione complessiva migliore.
+    Il modello proposto ottiene un AUT di .938, superando spesso gli altri approcci considerati e 
+    comportandosi quasi come un classificatore completamente supervisionato nonostante l'adozione del paradigma PU Learning.}
+    \label{fig:confronti}
+\end{figure}
+Infine, il modello proposto è stato confrontato con il sistema di active learning descritto in \cite{manca2025comparative}, 
+anch'esso basato sul dataset ELSA e progettato per operare in scenari realistici di rilevamento del malware Android.
+
+L'active learning (AL)~\cite{settles2009active} è un paradigma di apprendimento automatico progettato per ridurre il costo di annotazione dei dati, 
+selezionando in modo iterativo solo i campioni ritenuti più informativi da sottoporre a un oracolo per l'etichettatura. 
+In contesti reali, tale approccio risulta particolarmente adatto, poiché l'annotazione dei campioni richiede competenze 
+specialistiche e comporta costi elevati. Inoltre, la natura dinamica del dominio della malware detection
+rende necessario un aggiornamento periodico dei modelli di classificazione.
+
+In questo scenario, l'active learning consente di mantenere prestazioni accettabili seppur limitando il numero di nuove etichette
+richieste, come dimostrato in \cite{manca2025comparative}, dove gli autori mostrano che l'etichettatura del $10\%$ 
+dei dati per ciascun intervallo temporale è sufficiente per ottenere risultati migliori rispetto a un modello
+che non sfrutta alcuna etichetta aggiuntiva, e comparabili a un modello completamente supervisionato. 
+Tuttavia, l'efficacia dell'AL dipende fortemente dalla qualità delle strategie di selezione dei campioni e dal rischio di 
+sovra-adattamento ai campioni selezionati, specialmente quando il retraining è frequente e il budget di etichette è limitato.
+In questo contesto, l'approccio proposto in questo lavoro di tesi, basato sul paradigma Positive-Unlabeled, 
+si distingue per la sua capacità di sfruttare direttamente l'insieme di dati non etichettati senza richiedere una selezione 
+esplicita dei campioni da annotare. Ciò consente di mitigare potenziali fenomeni di overfitting legati al retraining iterativo 
+su sottoinsiemi ridotti e altamente informativi, favorendo invece una maggiore robustezza nella stima del confine di decisione, 
+in particolare in presenza di forte sbilanciamento tra classi.
+Come mostrato in Figura \ref{fig:confrontoelsaAL}, il modello proposto ottiene un AUT superiore rispetto ai migliori 
+risultati riportati in \cite{manca2025comparative}, seppur operando con un budget di etichette inferiore.
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=1\textwidth]{images/Confronto Elsa AL.png}
+    \caption{Confronto delle prestazioni del modello proposto con il sistema di active learning descritto in \cite{manca2025comparative}, misurate in termini di F1-score medio.
+    Nonostante il modello proposto operi utilizzando solo il $5\%$ dei campioni maligni etichettati, riesce a superare le prestazioni ottenute dai modelli di active learning che sfruttano un budget di etichettatura del $10\%$.}
+    \label{fig:confrontoelsaAL}
+\end{figure}
+Questo risultato suggerisce che, pur essendo l'active learning una strategia efficace per ridurre il costo di annotazione, 
+l' applicazione del PU-Learning può offrire un vantaggio in termini di bilanciamento tra precisione e recall, 
+risultando particolarmente adatta a scenari di malware detection realistici.
+In particolare, il confronto è stato effettuato con le migliori configurazioni di active learning proposte in 
+\cite{manca2025comparative}. Nello specifico, sono stati considerati i modelli Linear SVC Cumulative,
+Linear SVC CLUE e Linear SVC Random Sampling, nonché le corrispondenti configurazioni ottenute sostituendo il 
+classificatore Linear SVC con Random Forest. Le diverse configurazioni si distinguono principalmente per la strategia di selezione
+dei campioni da etichettare: la strategia cumulative privilegia l'accumulo progressivo dei campioni più informativi nel tempo, 
+CLUE combina criteri di incertezza e diversità, mentre il random sampling seleziona i campioni in modo casuale. 
+Il confronto tra Linear SVC e Random Forest consente inoltre di valutare l'impatto di modelli lineari e non lineari nel 
+contesto dell'active learning.
+
+\subsection{Studi di sensitività e ablazione}
+Infine, sono stati condotti altri esperimenti con lo scopo di valutare l'adattabilità del modello proposto al variare del numero
+di etichette disponibili e di mostrare come la componente generativa contribuisca a migliorare le prestazioni complessive del sistema.
+In un primo studio, la configurazione relativa all'apprendimento federato è stata mantenuta costante, mentre sono stati variati i parametri relativi alla formulazione del PU Learning.
+Come riportato in Figura \ref{fig:tantiPU}, si nota come, partendo da uno scenario in cui è disponibile il $100\%$ delle etichette,
+le capacità discriminative del modello rimangano elevate anche al ridursi della percentuale di campioni maligni etichettati, mostrando un 
+deterioramento notevole a partire da una soglia del~$40\%$ di etichette disponibili, dove le prestazioni iniziano a calare in modo più significativo, 
+raggiungendo nel peggiore dei casi un F1-Score medio simile al semplice classificatore MLP addestrato in uno scenario PU col $50\%$ (mostrato in figura \ref{fig:confronti}) di etichette positive, 
+che rappresenta una baseline diretta per valutare l'impatto della pipeline proposta rispetto a un approccio PU standard.
+Infine, la tabella \ref{tab:ablazione} mostra come la componente generativa contribuisca in modo significativo alle prestazioni complessive del sistema.
+
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=1\textwidth]{images/Prestazioni diversi PU.png}
+    \caption{Prestazioni del modello proposto al decrescere della percentuale di campioni maligni etichettati disponibili 
+    durante l'addestramento, misurate in termini di F1-score medio. L'analisi mostra come il modello mantenga prestazioni 
+    elevate anche al ridursi della percentuale di etichette disponibili, evidenziando la capacità del sistema di adattarsi a 
+    scenari con etichette incomplete. Tuttavia, si osserva un deterioramento più significativo delle prestazioni a 
+    partire da una soglia del $40\%$ di etichette disponibili (che corrisponde a meno del $5\%$ di etichettatura dell'intero dataset), 
+    indicando un limite alla capacità del modello di apprendere 
+    efficacemente in presenza di un numero troppo ridotto di campioni maligni etichettati.
+    }
+    \label{fig:tantiPU}
+\end{figure}
+
+In particolare sono riportate le prestazioni del modello valutate dopo diversi step della pipeline proposta,
+evidenziando come l'integrazione della componente generativa e della calibrazione delle probabilità migliori in modo consistente le metriche di valutazione
+e come ogni componente risulti fondamentale per il successo complessivo del sistema.
+
+\begin{table}[t!]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{ccc|ccccc}
+\hline
+\textbf{Pretrain} & \textbf{ADV} & \textbf{Calibrazione}  & \textbf{Precision} & \textbf{Recall} & \textbf{Accuracy} & \textbf{Specificity} & \textbf{F1-Score} \\
+\hline
+                $\bullet$ & $\circ$ &$\circ$ & 0.923 & 0.702 & 0.937 & 0.994 & 0.758 \\
+                $\bullet$ & $\circ$ &$\bullet$ & 0.905 & 0.265 & 0.265 & 0.183 & 0.288 \\
+                $\bullet$ & $\bullet$ & $\bullet$ &\textbf{0.950} & \textbf{0.945} & \textbf{0.941} & \textbf{0.971} & \textbf{0.939} \\
+\hline
+\end{tabular}
+\caption{Confronto delle prestazioni tra i diversi modelli. Dalla tabella emerge come la componente generativa, addestrata fino 
+alla fase di pre-addestramento, non sia in grado di generare campioni sintetici di validazione utili per la calibrazione delle 
+probabilità, peggiorando in modo drastico le prestazioni del modello. Al contrario, l'integrazione completa della componente 
+generativa, andando ad eseguire lo step adversariale e della calibrazione delle probabilità migliora in modo significativo tutte le metriche di valutazione, 
+evidenziando come ogni componente sia fondamentale per il successo complessivo del sistema, che raggiunge prestazioni comparabili a un classificatore completamente supervisionato nonostante l'adozione del paradigma PU Learning.}
+\label{tab:ablazione}
+\end{table}
+
+In particolare il sistema è valutato in quattro configurazioni distinte:
+\begin{itemize}
+    \item Solo Pretrain: semplice classificatore MLP addestrato in uno scenario PU, senza l'integrazione della componente generativa né della calibrazione delle probabilità;
+    \item Pretrain e Calibrazione: classificatore MLP addestrato in uno scenario PU, con l'integrazione della componente generativa addestrata fino alla fase di pre addestramento. 
+    In questo caso, la componente generativa è addestrata solo per apprendere una rappresentazione latente dei dati, senza l'ottimizzazione della capacità di generazione dei dati
+    fornita dall'integrazione del discriminatore e lo step GAN-like;
+    \item Pretrain, Step Adversarial (ADV) e Calibrazione: classificatore MLP addestrato in uno scenario PU, con l'integrazione completa della componente generativa e della calibrazione delle probabilità;
+\end{itemize}
+Dal confronto emerge come la componente generativa, addestrata fino alla fase di pre-addestramento, peggiori in modo drastico le prestazioni del modello, 
+evidenziando come l'ottimizzazione della capacità di generazione dei dati, fornita dall'integrazione del discriminatore e lo step 
+GAN-like, sia fondamentale per migliorare la capacità discriminativa del sistema. Sono riportate inoltre le prestazioni del modello completamente supervisionato 
+(Deep Drebin Classifier), che rappresenta una baseline per valutare l'efficacia del sistema proposto nonostante l'adozione del 
+paradigma PU Learning, mostrando come il modello sviluppato in questo lavoro di tesi riesca a ottenere prestazioni comparabili a un 
+classificatore completamente supervisionato, pur operando con un numero significativamente inferiore di etichette disponibili.
+
+

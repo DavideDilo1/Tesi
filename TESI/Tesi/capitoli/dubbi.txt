@@ -1,0 +1,4 @@
+Devo risccrivere intro del capitolo 2s
+Nella parte dello sdvae, le citazioni vanno bene? per spiegare come funziona un VAE mi baso su quei due paper e da loro tiro fuori le formule.
+Il paragrafo a pagina 14 del disentangled va bene? 
+Va bene l'ultimo paragraph sul disentanglment per introdurre le gan?

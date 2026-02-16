@@ -1,22 +1,114 @@
 \chapter{Introduzione}
+Col passare degli anni il progresso dei sistemi digitali e la diffusione sempre più capillare di dispositivi connesi a 
+internet ha trasformato drasticamente il modo di approcciarsi alla società e alla tecnologia, portando con sé numerosi 
+benefici. Basti pensare alla possibilità di accedere a informazioni e servizi in tempo reale, alla facilità nel poter comunicare 
+e collaborare a distanza, alla crescita dell'e-commerce e alla digitalizzazione di molte attività giornaliere. 
+Possibilità che fino a poco tempo fa erano considerate irraggiungibili sono divenute parte integrante della vita 
+quotidiana, ridefinendo abitudini consolidate e influenzando settori come l'istruzione, la sanità, il lavoro e l'intrattenimento.
+Questa rapida evoluzione delle tecnologie digitali ha reso i sistemi informatici sempre più interconnessi e interdipendenti, andando a
+costruire un ecosistema complesso e dinamico all'interno del quale strumenti come i dispositivi mobili assumono un ruolo centrale.
+La loro crescente diffusione, unita alla loro capacità di accedere a una vasta gamma di servizi e risorse online, li rende 
+un obiettivo privilegiato per attacchi informatici, che vanno a lenire economicamente non solo le aziende, ma anche i singoli utenti.
+Basti pensare ai \emph{ransomware}, una delle tipologie di malware più diffuse degli ultimi anni, che consiste in un attacco mirato a 
+cifrare o bloccare i dati presenti sul dispositivo della vittima, chiedendo un riscatto (spesso tramite criptovalute) in 
+cambio della restituzione dell'accesso o della decifrazione dei dati~\cite{alraizza2023ransomware}.
+Di conseguenza, il problema della malware detection 
+su dispositivi mobili è diventato una delle sfide più rilevanti e urgenti nel campo della sicurezza informatica.
+La protezione di questi sistemi risulta fondamentale, poiché una 
+continua evoluzione delle strutture informatiche comporta inevitabilmente un aumento delle minacce e dei rischi associati.
+Una singola vulnerabilità all'interno di una rete di dispositivi connessi può essere sfruttata da attori malintenzionati per compromettere 
+l'intera infrastruttura, causando danni significativi a livello economico, sociale e personale.
+La crescente complessità degli attacchi informatici e la diffusione di malware sempre più avanzati 
+hanno reso evidente la necessità di adottare misure di sicurezza efficaci, arrivando a sviluppare soluzioni innovative per 
+proteggere le informazioni e le risorse digitali. Negli ultimi anni, la ricerca in ambito di sicurezza informatica ha visto un crescente 
+interesse verso l'applicazione di tecniche di Machine Learning e intelligenza artificiale per migliorare la capacità di 
+rilevamento e prevenzione delle minacce informatiche~\cite{xin2018machine}. 
+Queste tecnologie offrono nuove opportunità per analizzare grandi quantità di dati, identificare pattern sospetti e adattarsi rapidamente a nuove minacce, 
+rappresentando una soluzione scalabile e con elevata capacità di generalizzazione.
+La branca della cybersecurity ha tratto benefici significativi dall'adozione del machine learning, che ha consentito un notevole
+avanzamento del campo.
+Tuttavia, gli aspetti meramente tecnici, tra i quali la robustezza dei modelli e la gestione dei dati 
+sbilanciati, non sono di per sé sufficienti a far fronte a una serie di sfide, specie di ambito etico e legale.
+I dispositivi mobili, infatti, sono spesso contenitori di dati personali e sensibili, e	
+l'impiego di tecniche di intelligenza artificiale per la malware detection comporta spesso l'analisi di grandi volumi di dati, 
+potenzialmente riconducibili a persone fisiche. Ciò solleva importanti questioni in relazione alla tutela dei dati personali, 
+che rappresenta una parte importante del quadro costituzionale dato dalla Carta dei diritti fondamentali dell'Unione Europea. 
+Secondo il quadro normativo europeo, rappresentato dal 
+Regolamento Generale sulla Protezione dei Dati (GDPR)~\cite{GDPR2016a}, si impone che tale il trattamento dei dati degli utenti
+sia effettuato nel rispetto di principi fondamentali quali la liceità, 
+la minimizzazione dei dati e la sicurezza. Di conseguenza, le soluzioni di cybersecurity devono anche risultare conformi ai
+requisiti normativi, bilanciando la necessità di protezione dei sistemi informatici con la salvaguardia dei diritti
+fondamentali degli individui, ponendosi quest'ultimo obiettivo come lo scopo finale del regolamento.
+In questo scenario, il ricorso a strategie di addestramento dei modelli centralizzate si scontra con la necessità di mantenere
+alta la riservatezza dei dati degli utenti. Tali approcci, basati sulla raccolta e sull'aggregazione dei dati provenienti dai 
+dispositivi degli utenti in un'unica infrastruttura centrale, presentano infatti criticità rilevanti sia dal punto di vista della 
+tutela della privacy, sia in termini di sicurezza e scalabilità. La centralizzazione dei dati aumenta l'esposizione a 
+potenziali violazioni e accessi non autorizzati, oltre a richiedere meccanismi di gestione e protezione particolarmente onerosi 
+per garantire la conformità ai requisiti normativi.
 
-Il crescente utilizzo di tecniche di Intelligenza Artificiale e Machine Learning ha destato 
+In questo scenario, l'Apprendimento Federato emerge come un approccio promettente, poiché consente di addestrare modelli di 
+Machine Learning in maniera collaborativa mantenendo i dati localmente sui dispositivi degli utenti. Questo paradigma 
+permette non solo di preservare la riservatezza delle informazioni personali, riducendo la necessità di trasferire dati 
+sensibili verso entità centrali, ma anche di valorizzare l'eterogeneità dei contesti operativi. In particolare, l'addestramento
+distribuito favorisce l'adattamento del modello globale a differenti pattern di utilizzo e a minacce emergenti, contribuendo a 
+una maggiore robustezza e capacità di generalizzazione nel tempo.
 
+Per quanto riguarda invece l'aspetto della raccolta dei dati, la natura dinamica e in continua evoluzione degli attacchi informatici rende difficile
+contrastare le minacce emergenti. La causa principale di questa sfida è riconducibile ad un problema noto come \emph{concept drift}~\cite{vzliobaite2010learning}, un fenomeno che si verifica quando la distriuzione dei dati cambia nel tempo,
+compromettendo le prestazioni dei modelli di Machine Learning addestrati su dati storici.
+Questo fenomeno ha avuto un impatto particolarmente significativo nel contesto del rilevamento malware su dispositivi mobili,
+dove l'affidabilità delle etichette disponibili è spesso compromessa a causa della rapida evoluzione delle minacce. I campioni
+vengono etichettati come malware solo se rispettano dei criteri stringenti e assumono comportamenti dannosi evidenti, mentre 
+i campioni etichettati come benigni potrebbero in realtà nascondere aspetti malevoli non ancora identifiati. L'incertezza
+introdotta da questo scenario rende quindi l'applicazione di approcci completamente supervisionati inadatta ad affrontare le 
+reali condizioni operative. 
+Alla luce di queste considerazioni, emerge la necessità di adottare paradigmi di apprendimento in grado di gestire in modo 
+esplicito la scarsità e l'inaffidabilità delle etichette. In questo contesto, l'apprendimento semi-supervisionato rappresenta una 
+valida alternativa, poiché consente di sfruttare efficacemente grandi quantità di dati non etichettati affiancandoli a un 
+numero limitato di esempi affidabili. In particolare, il paradigma del Positive and Unlabeled Learning (PU Learning) risulta 
+particolarmente appropriato per il problema della malware detection, in quanto modella direttamente la presenza di un insieme di 
+dati positivi etichettati e di un insieme eterogeneo di dati non etichettati, riflettendo in modo più realistico la distribuzione 
+delle informazioni disponibili.
 
-
+Tali considerazioni evidenziano come l'identificazione dei malware in scenari reali non possa essere affrontata attraverso soluzioni isolate, 
+ma richieda un approccio integrato che tenga conto simultaneamente delle dinamiche evolutive delle minacce, 
+dei vincoli normativi e delle limitazioni intrinseche dei dati disponibili.
+L'integrazione di tutti questi aspetti all'interno di un'unica soluzione di malware detection rappresenta una sfida difficile da approcciare:
+a un lato è necessario progettare modelli capaci di operare in contesti dinamici e non stazionari, caratterizzati da concept drift e da una forte incertezza nelle
+etichette disponibili, mentre dall'altro tali modelli devono essere addestrati nel rispetto dei vincoli imposti dalla tutela della privacy, evitando la centralizzazione 
+dei dati e garantendo la conformità ai requisiti normativi. L'adozione congiunta dell'apprendimento federato e di paradigmi semi-supervisionati come il Positive and 
+Unlabeled Learning introduce ulteriori complessità, poiché ciascun dispositivo contribuisce all'addestramento globale disponendo di informazioni parziali, eterogenee e spesso incomplete. 
+In questo scenario, risulta particolarmente complesso ottenere modelli di classificazione affidabili e stabili nel tempo, capaci di mantenere buone prestazioni
+nonostante lo squilibrio tra le classi, la scarsità di etichette certe e l'evoluzione continua delle minacce.
+\section{Contributi della tesi}
+Il seguente lavoro di tesi si propone di affrontare il problema della malware detection su dispositivi mobili, sviluppando un modello che integri in un'unica soluzione una strategia di
+apprendimento federato e il paradigma di Positive and Unlabeled Learning con particolare attenzione alla gestione della scarsità di etichette affidabili disponibili. Questa 
+impostazione consente di operare in uno scenario caratterizzato da un'elevata incertezza e da una distribuzione dei dati che riflette le condizioni operative reali, garantendo la
+tutela della privacy degli utenti. Il modello proposto esegue un addestramento periodico e distribuito, cercando di adattarsi dinamicamente a nuove minacce e pattern malevoli emergenti,
+riuscendo ad operare nonostante i limiti computazionali dei dispositivi mobili. Lo scopo dell'addestramento del modello è quello di rilevare in modo efficace 
+le applicazioni maligne presenti all'interno di un dispositivo, cercando di massimizzare la capacità di generalizzazione e di adattamento nel tempo.
+L'architettura proposta incorpora, inoltre, una componente generativa che consente al modello di generare campioni sintetici, grazie ai quali è possibile attuare
+un meccanismo di ricalibrazione delle probabilità fornite, migliorandone ulteriormente le prestazioni.
+I principali contributi di questo lavoro di tesi possono essere sintetizzati nei seguenti punti:
 \begin{itemize}
-    \item Adversarial Machine Learning
-    \item Attacchi di poisoning
-\end{itemize}
-
-
-\section{Motivazioni}
-\label{sec:ch1-motivazioni}
-\begin{itemize}
-    \item Scarsa attenzione alla parte non supervisionata
-    \item Irrealizzabilità delle perturbazione nello spazio delle features e mapping inverso
-    \item Spazio del Problema
+    \item Viene proposta un'architettura di malware detection che integra il Federated Learning per l'addestramento distribuito su dispositivi mobili, garantendo la tutela dei dati sensibili degli utenti e adattandosi ai limiti computazionali dei dispositivi stessi.
+    \item Viene sviluppato un modello che integra il paradigma di Positive and Unlabeled Learning, progettato per operare in contesti dinamici e caratterizzati da un'elevata incertezza nelle etichette disponibili.
+    \item Viene implementata una componente generativa che integra tecniche innovative di data augmentation per la ricalibrazione delle probabilità fornite dal modello, al fine di migliorare le prestazioni complessive nella rilevazione di applicazioni maligne.
 \end{itemize}
 
 \section{Struttura della tesi}
+La struttura della tesi è organizzata seguendo la seguente suddivisione in capitoli:
+\begin{itemize}
+    \item Nel Capitolo~\ref{chap:stato-arte} viene presentato un approfondimento sullo stato dell'arte, andando ad analizzare più nel dettaglio i principali approcci proposti in letteratura per la malware detection e facendo una panoramica sulle prinipali sfide e problematiche che caratterizzano questo ambito di ricerca.
+    Vengono poi discussi i paradigmi usati per lo sviluppo del modello proposto, andando a esporre in maniera esaustiva le caratteristiche, pecurialità e sfide che caratterizzano l'apprendimento federato e il Positive and Unlabeled Learning. Infine viene presentato uno studio su
+    gli Autoencoder Variazionali e le Generative Adversarial Networks, che rappresentano la base per la componente generativa del modello proposto.
+    \item Nel Capitolo~\ref{chap:architettura} viene presentata la metodologia adottata per lo sviluppo del modello proposto, andando a descrivere in maniera dettagliata l'architettura complessiva, le componenti che la costituiscono e le scelte progettuali adottate.
+    Si ha un approfondimento sulla pipeline di addestramento del modello, andando a descrivere dettagliatamente le fasi che la compongono e i processi che vengono eseguiti in ciascuna di esse, ponendo particolare attenzione
+    sulla collaborazione tra le diverse componenti e sui meccanismi di gestione della scarsità di etichette affidabili disponibili.
+    \item Nel Capitolo~\ref{chap:esperimenti} vengono presentati i risultati sperimentali ottenuti, andando a descrivere in maniera dettagliata il setup sperimentale adottato, i dataset utilizzati e le metriche di valutazione impiegate.
+    Vengono poi discussi i risultati ottenuti, confrontandoli con quelli di altri approcci proposti in letteratura e analizzando le prestazioni del modello proposto in relazione alle sfide e alle problematiche individuate nel Capitolo~\ref{chap:stato-arte}.
+    Vengono, infine, presentato uno studio di ablazione, volto a valutare l'efficacia delle diverse componenti del modello proposto e a identificare le aree di miglioramento per futuri sviluppi.
+    \item Infine vengono presentate le conclusioni del lavoro di tesi, discutendo i principali risultati ottenuti 
+    e valutando possibili sviluppi futuri, sia in termini di miglioramento del modello proposto, sia in relazione a nuove direzioni di ricerca che potrebbero essere esplorate per affrontare ulteriormente le sfide.
+\end{itemize}
 \label{sec:ch1-struttura-tesi}

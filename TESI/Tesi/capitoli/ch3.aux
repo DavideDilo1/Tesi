@@ -1,0 +1,190 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\@writefile{toc}{\contentsline {chapter}{\numberline {4}Valutazione sperimentale}{50}{chapter.4}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\newlabel{chap:esperimenti}{{4}{50}{Valutazione sperimentale}{chapter.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4.1}Dataset}{50}{section.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Estrazione e Rappresentazione delle Caratteristiche}{51}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Selezione delle Caratteristiche tramite Information Gain}{52}{section*.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4.2}Risultati sperimentali}{53}{section.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2.1}Applicazione del Positive and Unlabeled Learning e metriche di valutazione utilizzate}{54}{subsection.4.2.1}\protected@file@percent }
+\newlabel{eq:precision}{{4.1}{54}{Applicazione del Positive and Unlabeled Learning e metriche di valutazione utilizzate}{equation.4.1}{}}
+\newlabel{eq:recall}{{4.2}{55}{Applicazione del Positive and Unlabeled Learning e metriche di valutazione utilizzate}{equation.4.2}{}}
+\newlabel{eq:accuracy}{{4.3}{55}{Applicazione del Positive and Unlabeled Learning e metriche di valutazione utilizzate}{equation.4.3}{}}
+\newlabel{eq:f1}{{4.4}{55}{Applicazione del Positive and Unlabeled Learning e metriche di valutazione utilizzate}{equation.4.4}{}}
+\newlabel{eq:specificity}{{4.5}{55}{Applicazione del Positive and Unlabeled Learning e metriche di valutazione utilizzate}{equation.4.5}{}}
+\newlabel{eq:aut}{{4.6}{55}{Applicazione del Positive and Unlabeled Learning e metriche di valutazione utilizzate}{equation.4.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2.2}Setup sperimentale del modello proposto}{55}{subsection.4.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2.3}Valutazioni del modello proposto}{56}{subsection.4.2.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4.1}{\ignorespaces Prestazioni del modello proposto, misurate in termini di F1-score, precision, recall, accuracy e specificity, addestrato e valutato sul dataset ELSA. Una finestra temporale è formata da 6 mesi di addestramento, dove il $50\%$ dei campioni positivi è trattato come non etichettato, e 2 mesi di test. In particolare si osservano un F1-score medio di .94, una precision media di .95 e una recall media di .93. Ogni punto rappresenta il valore della relativa metrica sulla finestra temporale di riferimento. }}{57}{figure.caption.17}\protected@file@percent }
+\newlabel{fig:prestmiomodello}{{4.1}{57}{Prestazioni del modello proposto, misurate in termini di F1-score, precision, recall, accuracy e specificity, addestrato e valutato sul dataset ELSA. Una finestra temporale è formata da 6 mesi di addestramento, dove il $50\%$ dei campioni positivi è trattato come non etichettato, e 2 mesi di test. In particolare si osservano un F1-score medio di .94, una precision media di .95 e una recall media di .93. Ogni punto rappresenta il valore della relativa metrica sulla finestra temporale di riferimento}{figure.caption.17}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4.2}{\ignorespaces Prestazioni del classificatore senza ricalibrazione, misurate in termini di F1-score, precision, recall, accuracy e specificity, addestrato e valutato sul dataset ELSA. Una finestra temporale è formata da 6 mesi di addestramento, dove il $50\%$ dei campioni positivi è trattato come non etichettato, e 2 mesi di test. In particolare si osservano un F1-score medio di .76, una precision media di .92 e una recall media di .7. Ogni punto rappresenta il valore della relativa metrica sulla finestra temporale di riferimento. }}{58}{figure.caption.18}\protected@file@percent }
+\newlabel{fig:prestnocalib_clf}{{4.2}{58}{Prestazioni del classificatore senza ricalibrazione, misurate in termini di F1-score, precision, recall, accuracy e specificity, addestrato e valutato sul dataset ELSA. Una finestra temporale è formata da 6 mesi di addestramento, dove il $50\%$ dei campioni positivi è trattato come non etichettato, e 2 mesi di test. In particolare si osservano un F1-score medio di .76, una precision media di .92 e una recall media di .7. Ogni punto rappresenta il valore della relativa metrica sulla finestra temporale di riferimento}{figure.caption.18}{}}
+\newlabel{fig:distribuzione_predizioni_clf_nocalib}{{4.3a}{59}{Distribuzione delle predizioni del classificatore finale prima della calibrazione}{figure.caption.19}{}}
+\newlabel{sub@fig:distribuzione_predizioni_clf_nocalib}{{a}{59}{Distribuzione delle predizioni del classificatore finale prima della calibrazione}{figure.caption.19}{}}
+\newlabel{fig:distribuzione_predizioni_modello_finale}{{4.3b}{59}{Distribuzione delle predizioni del classificatore finale dopo la calibrazione}{figure.caption.19}{}}
+\newlabel{sub@fig:distribuzione_predizioni_modello_finale}{{b}{59}{Distribuzione delle predizioni del classificatore finale dopo la calibrazione}{figure.caption.19}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4.3}{\ignorespaces Esempio di distribuzione delle predizioni del classificatore finale prima e dopo la calibrazione sulla stessa finestra temporale di test. Sebbene il piano di decisione rimanga formalmente invariato, la trasformazione di shift nello spazio dei log-odds equivale a una traslazione del confine decisionale del classificatore, consentendo una correzione del bias introdotto dal paradigma Positive and Unlabeled Learning senza modificare i parametri del modello.}}{59}{figure.caption.19}\protected@file@percent }
+\newlabel{fig:distribuzioni_calib_vs_nocalib}{{4.3}{59}{Esempio di distribuzione delle predizioni del classificatore finale prima e dopo la calibrazione sulla stessa finestra temporale di test. Sebbene il piano di decisione rimanga formalmente invariato, la trasformazione di shift nello spazio dei log-odds equivale a una traslazione del confine decisionale del classificatore, consentendo una correzione del bias introdotto dal paradigma Positive and Unlabeled Learning senza modificare i parametri del modello}{figure.caption.19}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2.4}Confronti con sistemi allo stato dell'arte}{59}{subsection.4.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2.5}Studi di sensitività e ablazione}{65}{subsection.4.2.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4.1}{\ignorespaces Confronto delle prestazioni tra i diversi modelli. Dalla tabella emerge come la componente generativa, addestrata fino alla fase di pre-addestramento, non sia in grado di generare campioni sintetici di validazione utili per la calibrazione delle probabilità, peggiorando in modo drastico le prestazioni del modello. Al contrario, l'integrazione completa della componente generativa, andando ad eseguire lo step adversariale e della calibrazione delle probabilità migliora in modo significativo tutte le metriche di valutazione, evidenziando come ogni componente sia fondamentale per il successo complessivo del sistema, che raggiunge prestazioni comparabili a un classificatore completamente supervisionato nonostante l'adozione del paradigma PU Learning.}}{66}{table.caption.23}\protected@file@percent }
+\newlabel{tab:ablazione}{{4.1}{66}{Confronto delle prestazioni tra i diversi modelli. Dalla tabella emerge come la componente generativa, addestrata fino alla fase di pre-addestramento, non sia in grado di generare campioni sintetici di validazione utili per la calibrazione delle probabilità, peggiorando in modo drastico le prestazioni del modello. Al contrario, l'integrazione completa della componente generativa, andando ad eseguire lo step adversariale e della calibrazione delle probabilità migliora in modo significativo tutte le metriche di valutazione, evidenziando come ogni componente sia fondamentale per il successo complessivo del sistema, che raggiunge prestazioni comparabili a un classificatore completamente supervisionato nonostante l'adozione del paradigma PU Learning}{table.caption.23}{}}
+\newlabel{fig:confronti_AUT}{{4.4a}{68}{Confronto con metodi di riferimento in letteratura in termini di AUT}{figure.caption.20}{}}
+\newlabel{sub@fig:confronti_AUT}{{a}{68}{Confronto con metodi di riferimento in letteratura in termini di AUT}{figure.caption.20}{}}
+\newlabel{fig:confronti_accuracies}{{4.4b}{68}{Confronto con metodi di riferimento in letteratura in termini di accuracy}{figure.caption.20}{}}
+\newlabel{sub@fig:confronti_accuracies}{{b}{68}{Confronto con metodi di riferimento in letteratura in termini di accuracy}{figure.caption.20}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4.4}{\ignorespaces Confronto delle prestazioni del modello proposto con altri metodi di riferimento in letteratura, valutati in un contesto di Positive-Unlabeled Learning sul dataset ELSA, misurate in termini di AUT e accuracy. Per ogni metodo è riportato il valore dell'AUT e dell'accuracy media calcolati sui diversi step temporali considerati, evidenziando come il modello proposto ottenga un AUT superiore rispetto a tutti gli altri approcci, e un'accuracy leggermente inferiore rispetto a P3MIX, ma con una capacità di discriminazione complessiva migliore. Il modello proposto ottiene un AUT di .938, superando spesso gli altri approcci considerati e comportandosi quasi come un classificatore completamente supervisionato nonostante l'adozione del paradigma PU Learning.}}{68}{figure.caption.20}\protected@file@percent }
+\newlabel{fig:confronti}{{4.4}{68}{Confronto delle prestazioni del modello proposto con altri metodi di riferimento in letteratura, valutati in un contesto di Positive-Unlabeled Learning sul dataset ELSA, misurate in termini di AUT e accuracy. Per ogni metodo è riportato il valore dell'AUT e dell'accuracy media calcolati sui diversi step temporali considerati, evidenziando come il modello proposto ottenga un AUT superiore rispetto a tutti gli altri approcci, e un'accuracy leggermente inferiore rispetto a P3MIX, ma con una capacità di discriminazione complessiva migliore. Il modello proposto ottiene un AUT di .938, superando spesso gli altri approcci considerati e comportandosi quasi come un classificatore completamente supervisionato nonostante l'adozione del paradigma PU Learning}{figure.caption.20}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4.5}{\ignorespaces Confronto delle prestazioni del modello proposto con il sistema di active learning descritto in \blx@tocontentsinit {0}\cite {manca2025comparative}, misurate in termini di F1-score medio. Nonostante il modello proposto operi utilizzando solo il $5\%$ dei campioni maligni etichettati, riesce a superare le prestazioni ottenute dai modelli di active learning che sfruttano un budget di etichettatura del $10\%$.}}{69}{figure.caption.21}\protected@file@percent }
+\newlabel{fig:confrontoelsaAL}{{4.5}{69}{Confronto delle prestazioni del modello proposto con il sistema di active learning descritto in \cite {manca2025comparative}, misurate in termini di F1-score medio. Nonostante il modello proposto operi utilizzando solo il $5\%$ dei campioni maligni etichettati, riesce a superare le prestazioni ottenute dai modelli di active learning che sfruttano un budget di etichettatura del $10\%$}{figure.caption.21}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4.6}{\ignorespaces Prestazioni del modello proposto al decrescere della percentuale di campioni maligni etichettati disponibili durante l'addestramento, misurate in termini di F1-score medio. L'analisi mostra come il modello mantenga prestazioni elevate anche al ridursi della percentuale di etichette disponibili, evidenziando la capacità del sistema di adattarsi a scenari con etichette incomplete. Tuttavia, si osserva un deterioramento più significativo delle prestazioni a partire da una soglia del $40\%$ di etichette disponibili (che corrisponde a meno del $5\%$ di etichettatura dell'intero dataset), indicando un limite alla capacità del modello di apprendere efficacemente in presenza di un numero troppo ridotto di campioni maligni etichettati. }}{70}{figure.caption.22}\protected@file@percent }
+\newlabel{fig:tantiPU}{{4.6}{70}{Prestazioni del modello proposto al decrescere della percentuale di campioni maligni etichettati disponibili durante l'addestramento, misurate in termini di F1-score medio. L'analisi mostra come il modello mantenga prestazioni elevate anche al ridursi della percentuale di etichette disponibili, evidenziando la capacità del sistema di adattarsi a scenari con etichette incomplete. Tuttavia, si osserva un deterioramento più significativo delle prestazioni a partire da una soglia del $40\%$ di etichette disponibili (che corrisponde a meno del $5\%$ di etichettatura dell'intero dataset), indicando un limite alla capacità del modello di apprendere efficacemente in presenza di un numero troppo ridotto di campioni maligni etichettati}{figure.caption.22}{}}
+\@setckpt{capitoli/ch3}{
+\setcounter{page}{71}
+\setcounter{equation}{6}
+\setcounter{enumi}{6}
+\setcounter{enumii}{0}
+\setcounter{enumiii}{0}
+\setcounter{enumiv}{0}
+\setcounter{footnote}{1}
+\setcounter{mpfootnote}{0}
+\setcounter{part}{0}
+\setcounter{chapter}{4}
+\setcounter{section}{2}
+\setcounter{subsection}{5}
+\setcounter{subsubsection}{0}
+\setcounter{paragraph}{0}
+\setcounter{subparagraph}{0}
+\setcounter{figure}{6}
+\setcounter{table}{1}
+\setcounter{parentequation}{0}
+\setcounter{AM@survey}{0}
+\setcounter{float@type}{8}
+\setcounter{caption@flags}{2}
+\setcounter{continuedfloat}{0}
+\setcounter{subfigure}{0}
+\setcounter{subtable}{0}
+\setcounter{vrcnt}{0}
+\setcounter{lstnumber}{1}
+\setcounter{tabx@nest}{0}
+\setcounter{listtotal}{0}
+\setcounter{listcount}{0}
+\setcounter{liststart}{0}
+\setcounter{liststop}{0}
+\setcounter{citecount}{0}
+\setcounter{citetotal}{0}
+\setcounter{multicitecount}{0}
+\setcounter{multicitetotal}{0}
+\setcounter{instcount}{119}
+\setcounter{maxnames}{3}
+\setcounter{minnames}{1}
+\setcounter{maxitems}{3}
+\setcounter{minitems}{1}
+\setcounter{citecounter}{0}
+\setcounter{maxcitecounter}{0}
+\setcounter{savedcitecounter}{0}
+\setcounter{uniquelist}{0}
+\setcounter{uniquename}{0}
+\setcounter{refsection}{0}
+\setcounter{refsegment}{0}
+\setcounter{maxextratitle}{0}
+\setcounter{maxextratitleyear}{0}
+\setcounter{maxextraname}{4}
+\setcounter{maxextradate}{0}
+\setcounter{maxextraalpha}{0}
+\setcounter{abbrvpenalty}{50}
+\setcounter{highnamepenalty}{50}
+\setcounter{lownamepenalty}{25}
+\setcounter{maxparens}{3}
+\setcounter{parenlevel}{0}
+\setcounter{blx@maxsection}{0}
+\setcounter{mincomprange}{10}
+\setcounter{maxcomprange}{100000}
+\setcounter{mincompwidth}{1}
+\setcounter{afterword}{0}
+\setcounter{savedafterword}{0}
+\setcounter{annotator}{0}
+\setcounter{savedannotator}{0}
+\setcounter{author}{0}
+\setcounter{savedauthor}{0}
+\setcounter{bookauthor}{0}
+\setcounter{savedbookauthor}{0}
+\setcounter{commentator}{0}
+\setcounter{savedcommentator}{0}
+\setcounter{editor}{0}
+\setcounter{savededitor}{0}
+\setcounter{editora}{0}
+\setcounter{savededitora}{0}
+\setcounter{editorb}{0}
+\setcounter{savededitorb}{0}
+\setcounter{editorc}{0}
+\setcounter{savededitorc}{0}
+\setcounter{foreword}{0}
+\setcounter{savedforeword}{0}
+\setcounter{holder}{0}
+\setcounter{savedholder}{0}
+\setcounter{introduction}{0}
+\setcounter{savedintroduction}{0}
+\setcounter{namea}{0}
+\setcounter{savednamea}{0}
+\setcounter{nameb}{0}
+\setcounter{savednameb}{0}
+\setcounter{namec}{0}
+\setcounter{savednamec}{0}
+\setcounter{translator}{0}
+\setcounter{savedtranslator}{0}
+\setcounter{shortauthor}{0}
+\setcounter{savedshortauthor}{0}
+\setcounter{shorteditor}{0}
+\setcounter{savedshorteditor}{0}
+\setcounter{labelname}{0}
+\setcounter{savedlabelname}{0}
+\setcounter{institution}{0}
+\setcounter{savedinstitution}{0}
+\setcounter{lista}{0}
+\setcounter{savedlista}{0}
+\setcounter{listb}{0}
+\setcounter{savedlistb}{0}
+\setcounter{listc}{0}
+\setcounter{savedlistc}{0}
+\setcounter{listd}{0}
+\setcounter{savedlistd}{0}
+\setcounter{liste}{0}
+\setcounter{savedliste}{0}
+\setcounter{listf}{0}
+\setcounter{savedlistf}{0}
+\setcounter{location}{0}
+\setcounter{savedlocation}{0}
+\setcounter{organization}{0}
+\setcounter{savedorganization}{0}
+\setcounter{origlocation}{0}
+\setcounter{savedoriglocation}{0}
+\setcounter{origpublisher}{0}
+\setcounter{savedorigpublisher}{0}
+\setcounter{publisher}{0}
+\setcounter{savedpublisher}{0}
+\setcounter{language}{0}
+\setcounter{savedlanguage}{0}
+\setcounter{origlanguage}{0}
+\setcounter{savedoriglanguage}{0}
+\setcounter{pageref}{0}
+\setcounter{savedpageref}{0}
+\setcounter{textcitecount}{0}
+\setcounter{textcitetotal}{0}
+\setcounter{textcitemaxnames}{0}
+\setcounter{biburlbigbreakpenalty}{100}
+\setcounter{biburlbreakpenalty}{200}
+\setcounter{biburlnumpenalty}{0}
+\setcounter{biburlucpenalty}{0}
+\setcounter{biburllcpenalty}{0}
+\setcounter{smartand}{1}
+\setcounter{bbx:relatedcount}{0}
+\setcounter{bbx:relatedtotal}{0}
+\setcounter{section@level}{2}
+\setcounter{Item}{6}
+\setcounter{Hfootnote}{1}
+\setcounter{bookmark@seq@number}{22}
+\setcounter{lstlisting}{0}
+}

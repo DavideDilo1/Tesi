@@ -1,6 +1,40 @@
 \chapter*{Conclusioni}
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur non nunc in purus aliquam eleifend. Sed sed justo in nisl fringilla vehicula. Aenean sodales pellentesque porttitor. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia Curae; Morbi lacus lacus, laoreet quis pretium non, dignissim sit amet purus. Vivamus eu mauris felis, eget vulputate metus. Vestibulum sollicitudin nisi vitae quam venenatis id ornare magna condimentum. Nullam faucibus commodo dui quis tempor. Donec sed placerat odio. Sed varius, mi et volutpat egestas, leo arcu laoreet ante, in commodo ipsum neque eget ligula. Fusce cursus justo at sem auctor dapibus. Proin eget quam sed orci eleifend molestie. Suspendisse malesuada velit eget lectus porttitor iaculis.
+\markboth{Conclusioni}{}
+Il ruolo sempre più centrale dei dispositivi mobili nella vita quotidiana ha rivoluzionato il modo in cui interagiamo con 
+la tecnologia. Nonostante tutti i benefici a cui abbiamo accesso, la loro diffusione ha portato a un aumento significativo della
+superficie di attacco da parte di attori malintenzionati, che sfruttano vulnerabilità nei sistemi operativi, nelle applicazioni e nelle reti per compromettere la sicurezza e la privacy degli utenti.
+L'evoluzione continua dei malware, unita alla capacità degli attaccanti di modificare rapidamente le tecniche d'attacco,
+mette in evidenza i limiti dei meccanismi di rilevamento tradizionali basati su firme statiche o regole predefinite, che
+non sono più sufficienti per proteggere efficacemente i dispositivi mobili, richiedendo soluzioni più avanzate e adattive.
+In questo contesto, l'Intelligenza Artificiale emerge come una tecnologia promettente per migliorare la sicurezza dei dispositivi mobili. 
+Grazie all' integrazione di tecniche di Machine Learning, un sistema può analizzare grandi quantità di dati in tempo reale, identificare modelli di comportamento sospetti e adattarsi 
+rapidamente a nuove minacce, offrendo un livello di protezione superiore rispetto ai metodi tradizionali.
+Tuttavia, l'adozione di questi modelli in ambito cybersecurity introduce nuove criticità. Tra queste, il fenomeno del concept 
+drift assume un ruolo centrale: la variazione nel tempo della distribuzione dei dati può compromettere significativamente le 
+prestazioni dei modelli, addestrati su dataset che diventano meno rappresentativi col passare del tempo. 
+Nel contesto della Malware Detection, una delle problematiche più rilevanti riguarda inoltre la 
+scarsa disponibilità e affidabilità delle etichette. L'evoluzione continua delle famiglie di malware porta infatti a una progressiva
+alterazione della distribuzione delle feature, ma rendendo anche obsolete le etichette negative. Un'applicazione classificata come 
+benigna in un determinato istante temporale non offre infatti alcuna garanzia di mantenere tale caratterizzazione nel tempo, 
+potendo incorporare comportamenti malevoli emergenti o non ancora noti. Al contrario, le etichette positive (malware) tendono a 
+essere più affidabili, in quanto assegnate sulla base di comportamenti malevoli già consolidati.
+In tale scenario, l'apprendimento semi-supervisionato rappresenta una strategia più coerente con la natura del problema. 
+In particolare, il paradigma del Positive and Unlabeled Learning  risulta particolarmente appropriato, poiché consente di 
+addestrare un classificatore robusto a partire da un insieme limitato di esempi positivi affidabili e da un ampio insieme di 
+dati non etichettati, modellando esplicitamente l'incertezza associata a questi ultimi.
+Parallelamente, disporre di grandi quantità di dati aggiornati e annotati risulterebbe inevitabilmente con lo scontrarsi
+con vincoli legati alla privacy, alla sicurezza e alla gestione centralizzata delle informazioni. L'apprendimento 
+distribuito, e in particolare il paradigma del Federated Learning, emerge come una soluzione efficace per affrontare queste sfide,
+andando a consentire l'addestramento di modelli di Machine Learning su dati distribuiti localmente sui dispositivi degli utenti, senza la necessità di trasferire i dati stessi a un server centrale.
+A partire da queste criticità, questo lavoro di tesi si è focalizzato sullo sviluppo e la sperimentazione di un modello Federato di 
+Machine Learning per la rilevazione di malware su dispositivi mobili, con particolare attenzione alla gestione delle etichette incerte.
+Al fine di compensare lo squilibrio tra etichette positive e negative, è stata adottata una strategia di data augmentation, resa possibile 
+grazie all'implementazione di una componente generativa. Grazie a questa è stata possibile effettuare una fase ricalibrazione 
+delle probabilità di classificazione, andando a migliorare la capacità di generalizzazione del modello.
 
-Sed eget ullamcorper ligula. Curabitur at massa at ante porta imperdiet. Proin neque est, bibendum facilisis faucibus sed, porttitor quis nisl. Praesent imperdiet gravida interdum. Fusce non odio neque, sit amet lobortis felis. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Phasellus quis erat eu elit aliquam eleifend ac ut ante. Vestibulum posuere placerat arcu, nec varius urna aliquam vitae. Phasellus dapibus eros nec eros laoreet sed bibendum lacus rhoncus. Nunc luctus sem sit amet leo hendrerit non imperdiet nisi pellentesque. Pellentesque iaculis odio sit amet sem ornare ultrices. Phasellus ante est, viverra non posuere eget, facilisis id velit. Vivamus accumsan eros vel magna cursus mollis at in odio. Ut a semper mauris. In turpis metus, lacinia a malesuada sed, faucibus eget lectus. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Nunc malesuada aliquam urna in suscipit. Vivamus vel lacinia enim. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Aenean purus ante, dignissim nec pulvinar quis, dignissim quis neque.
-
-Suspendisse posuere adipiscing leo id pellentesque. Ut eros massa, viverra sit amet consequat id, molestie et nisl. Nunc ac venenatis quam. Quisque scelerisque, risus in pretium pharetra, leo orci egestas eros, eu pellentesque lacus massa vel tellus. Fusce adipiscing faucibus libero in tempus. Maecenas sed neque sed sapien tincidunt ornare ut et sem. Praesent vitae dui mauris, vitae tristique lorem. Etiam dui odio, malesuada ultrices suscipit ut, vulputate rhoncus metus. Nulla faucibus fringilla fringilla. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Pellentesque vel elit lectus, dictum placerat est. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Sed suscipit sagittis auctor. Phasellus adipiscing placerat varius. Sed sed sem lacus. 
+La modularità del sistema proposto consente di esplorare ulteriori direzioni di ricerca,
+integrando tecniche di gestione esplicita del concept drift, al fine di monitorare l'evoluzione delle feature o rilevare
+cambiamenti nel comportamenteo delle applicazioni installate. 
+Un ulteriore sviluppo potrebbe riguardare il miglioramento della componente generativa, integrando approcci più avanzati 
+per ottenere un funzionamento più efficiente in un contesto Positive and Unlabeled, andando a generare campioni sintetici più rappresentativi e utili per la calibrazione delle probabilità.
+Infine, un ulteriore sviluppo ptrebbe riguardare l'integrazione di altri dataset per valutare la generalizzabilità del sistema proposto, andando a testare le prestazioni del modello su dati provenienti da fonti diverse, con caratteristiche e distribuzioni differenti.
